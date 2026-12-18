@@ -1,0 +1,120 @@
+{
+ "doctype": "DocType",
+ "name": "Autorizacion E360 Linea",
+ "module": "Tablero Gerencial",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
+ "engine": "InnoDB",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "permissions": [],
+ "field_order": [
+  "item_code",
+  "item_name",
+  "tipo",
+  "qty",
+  "neto",
+  "lista",
+  "costo",
+  "margen_venta",
+  "utilidad_costo",
+  "piso_pct",
+  "utilidad_total",
+  "perdida",
+  "brecha_piso",
+  "bajo_lista"
+ ],
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "label": "Referencia",
+   "fieldtype": "Link",
+   "options": "Item",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_name",
+   "label": "Descripción",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "tipo",
+   "label": "Tipo",
+   "fieldtype": "Data",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qty",
+   "label": "Cant.",
+   "fieldtype": "Float",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "neto",
+   "label": "Neto c/u",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "lista",
+   "label": "Lista hoy",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "costo",
+   "label": "Costo c/u",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "margen_venta",
+   "label": "Margen s/venta %",
+   "fieldtype": "Percent",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "utilidad_costo",
+   "label": "Utilidad s/costo %",
+   "fieldtype": "Percent"
+  },
+  {
+   "fieldname": "piso_pct",
+   "label": "Piso aplicado s/costo %",
+   "fieldtype": "Percent"
+  },
+  {
+   "fieldname": "utilidad_total",
+   "label": "Utilidad total",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "perdida",
+   "label": "Pérdida",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "brecha_piso",
+   "label": "Brecha al piso",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "bajo_lista",
+   "label": "Bajo lista",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency"
+  }
+ ],
+ "istable": 1,
+ "editable_grid": 0
+}

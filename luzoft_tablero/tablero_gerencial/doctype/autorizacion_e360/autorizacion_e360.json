@@ -1,0 +1,269 @@
+{
+ "doctype": "DocType",
+ "name": "Autorizacion E360",
+ "module": "Tablero Gerencial",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
+ "engine": "InnoDB",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "E360 Gerencia",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Tablero Gerencial",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "if_owner": 1
+  }
+ ],
+ "field_order": [
+  "estado",
+  "tipo",
+  "company",
+  "col1",
+  "reference_doctype",
+  "reference_name",
+  "cliente",
+  "cliente_nombre",
+  "col2",
+  "lista",
+  "solicitado_por",
+  "vendedor",
+  "firma",
+  "sec_motivo",
+  "motivo",
+  "sec_totales",
+  "perdida",
+  "utilidad",
+  "col3",
+  "bajo_lista",
+  "brecha_piso",
+  "sec_lineas",
+  "lineas",
+  "sec_decision",
+  "decidido_por",
+  "fecha_decision",
+  "comentario"
+ ],
+ "fields": [
+  {
+   "fieldname": "estado",
+   "label": "Estado",
+   "fieldtype": "Select",
+   "options": "Pendiente\nAprobada\nRechazada\nAnulada",
+   "default": "Pendiente",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "tipo",
+   "label": "Tipo",
+   "fieldtype": "Select",
+   "options": "Venta bajo costo\nMargen\nPrecio cotizado",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Empresa",
+   "fieldtype": "Link",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reference_doctype",
+   "label": "Tipo de documento",
+   "fieldtype": "Link",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "label": "Documento",
+   "fieldtype": "Dynamic Link",
+   "options": "reference_doctype",
+   "in_list_view": 1,
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "cliente",
+   "label": "Cliente",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cliente_nombre",
+   "label": "Nombre del cliente",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "lista",
+   "label": "Lista de precios",
+   "fieldtype": "Link",
+   "options": "Price List",
+   "read_only": 1
+  },
+  {
+   "fieldname": "solicitado_por",
+   "label": "Pide",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vendedor",
+   "label": "Vendedor",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "firma",
+   "label": "Firma de las líneas",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "hidden": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sec_motivo",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "motivo",
+   "label": "Motivo",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_totales",
+   "label": "Impacto",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "perdida",
+   "label": "Pérdida en líneas",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "utilidad",
+   "label": "Utilidad de las líneas",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bajo_lista",
+   "label": "Diferencia frente a lista",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "brecha_piso",
+   "label": "Impacto al piso",
+   "fieldtype": "Currency",
+   "options": "Company:company:default_currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_lineas",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "lineas",
+   "label": "Líneas",
+   "fieldtype": "Table",
+   "options": "Autorizacion E360 Linea",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_decision",
+   "label": "Decisión",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "decidido_por",
+   "label": "Decidió",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fecha_decision",
+   "label": "Fecha de decisión",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "comentario",
+   "label": "Comentario de Gerencia",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  }
+ ],
+ "autoname": "AP-.#####",
+ "naming_rule": "Expression (old style)",
+ "title_field": "cliente_nombre",
+ "track_changes": 1
+}

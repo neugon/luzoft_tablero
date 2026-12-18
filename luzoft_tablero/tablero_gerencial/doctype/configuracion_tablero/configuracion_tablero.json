@@ -34,6 +34,16 @@
   "compras_lead_time",
   "col_comp",
   "compras_listas_margen",
+  "sec_aut",
+  "aut_activo",
+  "aut_cotizacion",
+  "aut_orden",
+  "aut_factura",
+  "col_aut",
+  "aut_margen_min",
+  "aut_tolerancia_lista",
+  "aut_vigencia",
+  "aut_pisos",
   "sec_tema",
   "css_global"
  ],
@@ -159,6 +169,70 @@
    "fieldname": "compras_listas_margen",
    "label": "Listas de precios para ver margen (máx. 4, una por línea)",
    "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "sec_aut",
+   "label": "Aprobaciones de Gerencia (margen, venta bajo costo y precio cotizado)",
+   "fieldtype": "Section Break",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "aut_activo",
+   "label": "Exigir autorización antes de enviar",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Si está activo, una cotización, orden o factura de venta que rompa una regla no se puede enviar hasta que Gerencia la apruebe."
+  },
+  {
+   "fieldname": "aut_cotizacion",
+   "label": "Cotizaciones",
+   "fieldtype": "Check",
+   "default": "1",
+   "depends_on": "aut_activo"
+  },
+  {
+   "fieldname": "aut_orden",
+   "label": "Órdenes de venta",
+   "fieldtype": "Check",
+   "default": "1",
+   "depends_on": "aut_activo"
+  },
+  {
+   "fieldname": "aut_factura",
+   "label": "Facturas de venta",
+   "fieldtype": "Check",
+   "default": "1",
+   "depends_on": "aut_activo"
+  },
+  {
+   "fieldname": "col_aut",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "aut_margen_min",
+   "label": "Margen mínimo sobre la venta (%)",
+   "fieldtype": "Percent",
+   "default": "5"
+  },
+  {
+   "fieldname": "aut_tolerancia_lista",
+   "label": "Descuento permitido bajo la lista sin pedir permiso (%)",
+   "fieldtype": "Percent",
+   "default": "2",
+   "description": "Por debajo de la lista de precios más de este %, pide autorización como 'precio cotizado'. Déjalo en 100 para no revisar la lista."
+  },
+  {
+   "fieldname": "aut_vigencia",
+   "label": "Vigencia de una aprobación (días)",
+   "fieldtype": "Int",
+   "default": "15",
+   "description": "Una aprobación sirve para los documentos siguientes del mismo cliente con las mismas líneas y precios (cotización → orden → factura) durante estos días."
+  },
+  {
+   "fieldname": "aut_pisos",
+   "label": "Piso sobre el costo por categoría de cliente",
+   "fieldtype": "Table",
+   "options": "Piso Categoria Cliente"
   },
   {
    "fieldname": "sec_tema",

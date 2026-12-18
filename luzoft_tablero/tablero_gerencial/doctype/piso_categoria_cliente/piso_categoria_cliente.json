@@ -1,0 +1,38 @@
+{
+ "doctype": "DocType",
+ "name": "Piso Categoria Cliente",
+ "module": "Tablero Gerencial",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
+ "engine": "InnoDB",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "permissions": [],
+ "field_order": [
+  "lista",
+  "piso"
+ ],
+ "fields": [
+  {
+   "fieldname": "lista",
+   "label": "Categoría (lista de precios)",
+   "fieldtype": "Link",
+   "options": "Price List",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "piso",
+   "label": "Piso sobre el costo (%)",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "reqd": 1
+  }
+ ],
+ "istable": 1,
+ "editable_grid": 1
+}

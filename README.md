@@ -12,6 +12,24 @@ los documentos que la forman, usando las mismas consultas del tablero, así que 
 | Bodega | `/app/e360-bodega` | Igual que Logística (como en NexControl), con el aviso "No despachar sin pago" y el mapa de bodegas |
 | Compras | `/app/e360-compras` | Centro de Compras: qué pedir hoy, a quién y cuánto; arma órdenes de compra en borrador |
 
+## Aprobaciones de Gerencia
+
+Botón **Aprobaciones** en el Tablero Gerencial (con contador de pendientes). Se enciende en
+*Configuracion Tablero → Aprobaciones de Gerencia* (viene **apagado**). Con las reglas encendidas, una
+cotización, orden o factura de venta no se puede enviar si alguna línea:
+
+| Tipo | Regla |
+|---|---|
+| Venta bajo costo | precio neto menor que el costo (valoración de la bodega de la línea) |
+| Margen | precio por debajo del piso = el mayor entre costo / (1 − margen mínimo) y costo × (1 + piso de la categoría) |
+| Precio cotizado | precio más de X % por debajo de la lista de precios |
+
+El vendedor toca **Solicitar autorización**, escribe el motivo y Gerencia recibe el aviso. Desde la bandeja ve
+pérdida, utilidad, diferencia frente a lista e impacto al piso por línea, y aprueba o rechaza (el rechazo
+lleva comentario). La aprobación queda ligada a las líneas y precios: si el vendedor los cambia, hay que pedir
+de nuevo. Una aprobación vale también para la orden y la factura que salen de esa cotización (mismas líneas y
+precios) durante los días de vigencia. Todo queda en el DocType **Autorizacion E360** (historial y auditoría).
+
 ## Instalación
 
 ```bash

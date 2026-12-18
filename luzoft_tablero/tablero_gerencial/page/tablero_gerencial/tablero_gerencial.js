@@ -50,6 +50,7 @@ class TableroGerencial extends E360Base {
 					<div class="tg-sub">${fecha} · ${frappe.datetime.str_to_user(desde)} → ${frappe.datetime.str_to_user(hasta)}</div></div>
 				<div class="tg-controls">
 					<div class="tg-tabs">${TG_PERIODOS.map(([k, l]) => `<button data-periodo="${k}" class="${this.periodo === k ? "on" : ""}">${l}</button>`).join("")}</div>
+					<button class="tg-btn aut-btn" onclick="e360_aut.abrir_bandeja()" title="Aprobaciones pendientes">${this.icon("file-text")} Aprobaciones <span class="aut-badge" style="display:none"></span></button>
 					<a class="tg-btn" href="/app/executive-360">Executive 360</a>
 					${d.sedes.length > 1 || this.sede ? `<select class="tg-sede"><option value="">Todas las sedes</option>${d.sedes.map((s) => `<option ${s === this.sede ? "selected" : ""}>${this.esc(s)}</option>`).join("")}</select>` : ""}
 					<label class="tg-check"><input type="checkbox" class="tg-comparar" ${this.comparar ? "checked" : ""}> Comparar vs anterior</label>
@@ -73,6 +74,7 @@ class TableroGerencial extends E360Base {
 			<div class="tg-grid-2"><section data-s="alertas"></section><section data-s="cartera_top"></section></div>
 			<div class="tg-foot">Venta = sin IVA y neta de notas crédito · Utilidad = venta − costo de lo vendido · toca cualquier cifra para ver de dónde sale</div>
 		`);
+		e360_aut.contar();
 	}
 
 	// ------------------------------------------------------------ 1. KPIs
