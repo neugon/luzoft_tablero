@@ -12,7 +12,7 @@ frappe.query_reports["Tablero Detalle"] = {
 		{ fieldname: "nivel", depends_on: "eval:['ventas'].includes(doc.vista)", label: "Ver por", fieldtype: "Select", options: ["", "Factura", "Línea", "Cliente", "Artículo"] },
 		{ fieldname: "sede", depends_on: "eval:['ventas','cxc'].includes(doc.vista)", label: "Sede", fieldtype: "Data" },
 		{ fieldname: "segmento", depends_on: "eval:['ventas','cxc'].includes(doc.vista)", label: "Segmento", fieldtype: "Link", options: "Segmento Comercial" },
-		{ fieldname: "vendedor", depends_on: "eval:['ventas','cotizaciones'].includes(doc.vista)", label: "Vendedor", fieldtype: "Data" },
+		{ fieldname: "vendedor", depends_on: "eval:['ventas','cotizaciones','cxc'].includes(doc.vista)", label: "Vendedor", fieldtype: "Data" },
 		{ fieldname: "cliente", depends_on: "eval:['ventas','cxc'].includes(doc.vista)", label: "Cliente", fieldtype: "Link", options: "Customer" },
 		{ fieldname: "grupo", depends_on: "eval:['ventas','inventario'].includes(doc.vista)", label: "Grupo de artículo", fieldtype: "Link", options: "Item Group" },
 		{ fieldname: "marca", depends_on: "eval:['ventas'].includes(doc.vista)", label: "Marca", fieldtype: "Data" },
@@ -33,6 +33,6 @@ frappe.query_reports["Tablero Detalle"] = {
 		{ fieldname: "dias", depends_on: "eval:['caja'].includes(doc.vista)", label: "Días a proyectar", fieldtype: "Int", default: 90 },
 	],
 	onload(report) {
-		report.page.add_inner_button("← Volver al tablero", () => frappe.set_route("tablero-gerencial"));
+		report.page.add_inner_button("← Volver al tablero", () => (window.history.length > 1 ? window.history.back() : frappe.set_route("executive-360")));
 	},
 };

@@ -5,21 +5,32 @@
  "doctype": "Page",
  "icon": "layout-dashboard",
  "idx": 0,
- "modified": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Tablero Gerencial",
  "name": "tablero-gerencial",
  "owner": "Administrator",
  "page_name": "tablero-gerencial",
  "roles": [
-  {"role": "System Manager"},
-  {"role": "Accounts Manager"},
-  {"role": "Sales Manager"},
-  {"role": "Tablero Gerencial"}
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "Sales Manager"
+  },
+  {
+   "role": "Tablero Gerencial"
+  },
+  {
+   "role": "E360 Gerencia"
+  }
  ],
  "script": null,
  "standard": "Yes",
  "style": null,
  "system_page": 0,
- "title": "Tablero Gerencial"
+ "title": "Executive 360 · Gerencia"
 }

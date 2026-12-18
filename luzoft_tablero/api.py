@@ -8,12 +8,11 @@ from frappe.utils import add_days, add_months, cint, date_diff, flt, get_first_d
 
 from luzoft_tablero.tablero_gerencial import datos as D
 
-ROLES = ("System Manager", "Accounts Manager", "Sales Manager", "Tablero Gerencial")
+from luzoft_tablero.permisos import check as _check_page
 
 
 def _check():
-	if not set(frappe.get_roles()) & set(ROLES):
-		frappe.throw("No tienes permiso para ver el Tablero Gerencial.", frappe.PermissionError)
+	_check_page("tablero-gerencial")
 
 
 def _sum(rows, key="venta"):

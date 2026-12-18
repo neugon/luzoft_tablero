@@ -5,7 +5,7 @@
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-17 12:00:00.000000",
- "modified": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "engine": "InnoDB",
  "sort_field": "modified",
  "sort_order": "DESC",
@@ -17,6 +17,7 @@
  "field_order": [
   "mes",
   "segmento",
+  "vendedor",
   "column_break_x",
   "monto",
   "titulo"
@@ -38,6 +39,15 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "description": "Vacío = meta de toda la empresa."
+  },
+  {
+   "fieldname": "vendedor",
+   "label": "Vendedor",
+   "fieldtype": "Link",
+   "options": "Sales Person",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Meta individual del vendedor (tablero de Ventas). Si se llena, deja Segmento vacío."
   },
   {
    "fieldname": "column_break_x",

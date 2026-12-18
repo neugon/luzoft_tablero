@@ -22,8 +22,35 @@ VISTAS = {
 }
 
 
+# qué tablero da derecho a cada vista (además de Gerencia, que ve todo)
+VISTA_TABLEROS = {
+	"ventas": ["e360-ventas"],
+	"cotizaciones": ["e360-ventas"],
+	"cxc": ["e360-ventas"],
+	"inventario": ["e360-bodega", "e360-compras"],
+	"cxp": ["e360-compras"],
+}
+
+
+def autorizar(f):
+	"""Gerencia ve todo. Ventas solo ve lo suyo (salvo gerentes de ventas). El resto, solo sus vistas."""
+	from luzoft_tablero import permisos as P
+
+	if P.puede("tablero-gerencial"):
+		return f
+	vista = f.vista or "ventas"
+	if not any(P.puede(p) for p in VISTA_TABLEROS.get(vista, [])):
+		frappe.throw("No tienes permiso para ver este detalle.", frappe.PermissionError)
+	if vista in ("ventas", "cotizaciones", "cxc") and not P.es_gerente_ventas():
+		propio = D.vendedor_por_usuario().get(frappe.session.user)
+		if not propio:
+			frappe.throw("Tu usuario no está ligado a un vendedor.", frappe.PermissionError)
+		f.vendedor = propio
+	return f
+
+
 def execute(filters=None):
-	f = frappe._dict(filters or {})
+	f = autorizar(frappe._dict(filters or {}))
 	vista = f.vista or "ventas"
 	fn = {
 		"ventas": ventas,
@@ -158,6 +185,8 @@ def cartera(f, party_type):
 		rows = [r for r in rows if r.dias_vencido > 0]
 	if f.segmento:
 		rows = [r for r in rows if r.segmento == f.segmento]
+	if f.vendedor:
+		rows = [r for r in rows if (r.vendedor or "Sin vendedor") == f.vendedor]
 	if f.cliente:
 		rows = [r for r in rows if r.tercero == f.cliente]
 	if f.documentos:

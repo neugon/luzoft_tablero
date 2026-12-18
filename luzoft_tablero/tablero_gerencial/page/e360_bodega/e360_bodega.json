@@ -1,0 +1,33 @@
+{
+ "content": null,
+ "creation": "2026-12-18 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Page",
+ "icon": "package",
+ "idx": 0,
+ "modified": "2026-12-18 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Tablero Gerencial",
+ "name": "e360-bodega",
+ "owner": "Administrator",
+ "page_name": "e360-bodega",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Stock Manager"
+  },
+  {
+   "role": "Stock User"
+  },
+  {
+   "role": "E360 Bodega"
+  }
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Executive 360 · Bodega"
+}

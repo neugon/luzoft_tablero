@@ -5,7 +5,7 @@
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-17 12:00:00.000000",
- "modified": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "engine": "InnoDB",
  "sort_field": "modified",
  "sort_order": "DESC",
@@ -19,6 +19,16 @@
   "column_break_1",
   "margen_minimo",
   "descuento_alto",
+  "sec_acceso",
+  "roles_gerentes_ventas",
+  "sec_comision",
+  "comision_tasas",
+  "comision_solo_inventario",
+  "sec_logistica",
+  "dias_traslado_alerta",
+  "horas_serializar_alerta",
+  "col_log",
+  "sla_despacho_horas",
   "sec_tema",
   "css_global"
  ],
@@ -57,6 +67,65 @@
    "label": "Descuento considerado alto (%)",
    "fieldtype": "Percent",
    "default": "30"
+  },
+  {
+   "fieldname": "sec_acceso",
+   "label": "Acceso",
+   "fieldtype": "Section Break",
+   "description": "Quién ve qué tablero se define en cada página (Roles) o en 'Permisos de rol para página y reporte'. System Manager ve todos."
+  },
+  {
+   "fieldname": "roles_gerentes_ventas",
+   "label": "Roles que ven a todos los vendedores",
+   "fieldtype": "Small Text",
+   "description": "Uno por línea. En el tablero de Ventas pueden elegir cualquier vendedor; el resto solo ve el suyo.",
+   "default": "Sales Manager"
+  },
+  {
+   "fieldname": "sec_comision",
+   "label": "Comisión de vendedores (tablero de Ventas)",
+   "fieldtype": "Section Break",
+   "collapsible": 1,
+   "description": "Si no hay tasas, la sección 'Mi comisión del mes' no se muestra."
+  },
+  {
+   "fieldname": "comision_tasas",
+   "label": "Tasa por categoría de cliente",
+   "fieldtype": "Table",
+   "options": "Tasa Comision Lista"
+  },
+  {
+   "fieldname": "comision_solo_inventario",
+   "label": "Solo productos de inventario pagan comisión (no fletes ni servicios)",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "sec_logistica",
+   "label": "Logística",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "dias_traslado_alerta",
+   "label": "Traslado en tránsito atrasado después de (días)",
+   "fieldtype": "Int",
+   "default": "3"
+  },
+  {
+   "fieldname": "horas_serializar_alerta",
+   "label": "Orden atrasada sin serializar después de (horas)",
+   "fieldtype": "Int",
+   "default": "24"
+  },
+  {
+   "fieldname": "col_log",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sla_despacho_horas",
+   "label": "Meta de despacho (horas desde la orden)",
+   "fieldtype": "Int",
+   "default": "24"
   },
   {
    "fieldname": "sec_tema",

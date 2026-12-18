@@ -1,12 +1,13 @@
 app_name = "luzoft_tablero"
-app_title = "Tablero Gerencial"
+app_title = "Executive 360"
 app_publisher = "Luzoft"
-app_description = "Tablero gerencial para ERPNext con detalle por clic"
+app_description = "Executive 360: tableros por área (Gerencia, Ventas, Bodega, Logística, Compras) con detalle por clic"
 app_email = "victor@xcalala.com"
 app_license = "mit"
 required_apps = ["erpnext"]
 
-app_include_js = ["/assets/luzoft_tablero/js/tema.js"]
+app_include_js = ["/assets/luzoft_tablero/js/tema.js", "/assets/luzoft_tablero/js/e360.js"]
+app_include_css = ["/assets/luzoft_tablero/css/e360.css"]
 
 boot_session = "luzoft_tablero.boot.boot_session"
 
@@ -17,7 +18,7 @@ add_to_apps_screen = [
     {
         "name": "luzoft_tablero",
         "logo": "/assets/luzoft_tablero/logo.svg",
-        "title": "Tablero Gerencial",
-        "route": "/app/tablero-gerencial",
+        "title": "Executive 360",
+        "route": "/app/executive-360",
     }
 ]

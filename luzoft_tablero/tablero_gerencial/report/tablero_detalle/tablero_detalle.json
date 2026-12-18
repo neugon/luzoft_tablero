@@ -9,7 +9,7 @@
  "idx": 0,
  "is_standard": "Yes",
  "letterhead": null,
- "modified": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Tablero Gerencial",
  "name": "Tablero Detalle",
@@ -19,10 +19,54 @@
  "report_name": "Tablero Detalle",
  "report_type": "Script Report",
  "roles": [
-  {"role": "System Manager"},
-  {"role": "Accounts Manager"},
-  {"role": "Sales Manager"},
-  {"role": "Tablero Gerencial"}
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "Sales Manager"
+  },
+  {
+   "role": "Sales User"
+  },
+  {
+   "role": "Stock Manager"
+  },
+  {
+   "role": "Stock User"
+  },
+  {
+   "role": "Purchase Manager"
+  },
+  {
+   "role": "Purchase User"
+  },
+  {
+   "role": "Delivery Manager"
+  },
+  {
+   "role": "Delivery User"
+  },
+  {
+   "role": "Tablero Gerencial"
+  },
+  {
+   "role": "E360 Gerencia"
+  },
+  {
+   "role": "E360 Ventas"
+  },
+  {
+   "role": "E360 Bodega"
+  },
+  {
+   "role": "E360 Logística"
+  },
+  {
+   "role": "E360 Compras"
+  }
  ],
  "timeout": 0
 }

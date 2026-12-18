@@ -1,4 +1,4 @@
-// Tablero Gerencial — Luzoft
+// Executive 360 · Gerencia — Luzoft
 // Todo número con la clase .tg-drill abre el reporte "Tablero Detalle" con los filtros que lo explican.
 
 frappe.pages["tablero-gerencial"].on_page_load = function (wrapper) {
@@ -9,187 +9,48 @@ frappe.pages["tablero-gerencial"].on_page_show = function (wrapper) {
 	if (wrapper.tablero && wrapper.tablero.data) wrapper.tablero.cargar(true);
 };
 
-const TG_PERIODOS = [
-	["hoy", "Hoy"], ["ayer", "Ayer"], ["7d", "7 días"], ["mes", "Este mes"],
-	["mes_ant", "Mes pasado"], ["anio", "Año"], ["custom", "Personalizado"],
-];
-const TG_PALETA = ["#3b82f6", "#a855f7", "#f59e0b", "#10b981", "#ef4444", "#06b6d4", "#ec4899", "#84cc16", "#64748b", "#f97316"];
 
-class TableroGerencial {
+class TableroGerencial extends E360Base {
 	constructor(page, wrapper) {
-		this.page = page;
+		super(page, { metodo: "luzoft_tablero.api.get_tablero" });
 		this.wrapper = wrapper;
-		this.periodo = "mes";
 		this.sede = "";
 		this.ciclo_dias = 90;
-		this.comparar = 0;
-		this.vistas = {};
-		this.$root = $('<div class="tg-root"></div>').appendTo(page.main);
-		page.main.addClass("tg-main");
-		this.$root.on("click", ".tg-drill", (e) => {
-			e.preventDefault();
-			e.stopPropagation();
-			const d = $(e.currentTarget).data("drill");
-			this.drill(typeof d === "string" ? JSON.parse(d) : d);
-		});
-		this.$root.on("click", "[data-periodo]", (e) => this.set_periodo($(e.currentTarget).data("periodo")));
 		this.$root.on("click", "[data-ciclo]", (e) => { this.ciclo_dias = $(e.currentTarget).data("ciclo"); this.cargar(); });
 		this.$root.on("change", ".tg-sede", (e) => { this.sede = e.target.value; this.cargar(); });
-		this.$root.on("change", ".tg-comparar", (e) => { this.comparar = e.target.checked ? 1 : 0; this.render(); });
-		this.$root.on("click", ".tg-refresh", () => this.cargar());
 		this.$root.on("click", "[data-mes]", (e) => this.dia_a_dia($(e.currentTarget).data("mes")));
 		this.$root.on("click", ".tg-volver-12m", () => { this.dias = null; this.render_section("mensual"); });
-		this.$root.on("click", "[data-export]", (e) => this.exportar($(e.currentTarget).data("export")));
-		this.$root.on("click", "[data-toggle-vista]", (e) => {
-			const [k, v] = $(e.currentTarget).data("toggle-vista").split(":");
-			this.vistas[k] = v;
-			this.render_section(k);
-		});
 		this.cargar();
 	}
-
-	// ------------------------------------------------------------ datos
-	rango() {
-		const t = frappe.datetime.get_today();
-		const add = frappe.datetime.add_days;
-		const m = frappe.datetime.add_months;
-		switch (this.periodo) {
-			case "hoy": return [t, t];
-			case "ayer": return [add(t, -1), add(t, -1)];
-			case "7d": return [add(t, -6), t];
-			case "mes": return [frappe.datetime.month_start(), t];
-			case "mes_ant": {
-				const a = m(frappe.datetime.month_start(), -1);
-				return [a, add(frappe.datetime.month_start(), -1)];
-			}
-			case "anio": return [frappe.datetime.year_start(), t];
-			case "custom": return this.custom || [frappe.datetime.month_start(), t];
-		}
-	}
-	set_periodo(p) {
-		if (p === "custom") {
-			const d = new frappe.ui.Dialog({
-				title: "Periodo personalizado",
-				fields: [
-					{ fieldname: "desde", label: "Desde", fieldtype: "Date", reqd: 1, default: this.rango()[0] },
-					{ fieldname: "hasta", label: "Hasta", fieldtype: "Date", reqd: 1, default: this.rango()[1] },
-				],
-				primary_action_label: "Aplicar",
-				primary_action: (v) => { this.custom = [v.desde, v.hasta]; this.periodo = "custom"; d.hide(); this.cargar(); },
-			});
-			d.show();
-			return;
-		}
-		this.periodo = p;
-		this.cargar();
-	}
-	cargar(silencioso) {
+	args() {
 		const [desde, hasta] = this.rango();
-		if (!silencioso) this.$root.addClass("tg-loading");
-		if (!this.data) this.$root.html(`<div class="tg-skeleton">${"<div></div>".repeat(6)}</div>`);
-		frappe.call({
-			method: "luzoft_tablero.api.get_tablero",
-			args: { desde, hasta, sede: this.sede, comparar: this.comparar, ciclo_dias: this.ciclo_dias },
-			callback: (r) => {
-				this.data = r.message;
-				this.dias = null;
-				this.$root.removeClass("tg-loading");
-				this.render();
-			},
-			error: () => this.$root.removeClass("tg-loading"),
-		});
+		return { desde, hasta, sede: this.sede, comparar: this.comparar, ciclo_dias: this.ciclo_dias };
 	}
+	antes_de_render() { this.dias = null; }
+	drill_base() { return this.sede ? { sede: this.sede } : {}; }
 	dia_a_dia(mes) {
 		frappe.call({
 			method: "luzoft_tablero.api.get_dia_a_dia", args: { mes, sede: this.sede },
 			callback: (r) => { this.dias = { mes, filas: r.message }; this.render_section("mensual"); },
 		});
 	}
-	drill(f) {
-		const [desde, hasta] = this.rango();
-		const filtros = Object.assign({ desde, hasta }, this.sede ? { sede: this.sede } : {}, f);
-		frappe.route_options = filtros;
-		frappe.set_route("query-report", "Tablero Detalle");
-	}
-	exportar(key) {
-		const t = this.tablas_export && this.tablas_export[key];
-		if (!t) return;
-		frappe.tools.downloadify([t.cols].concat(t.rows), null, t.titulo);
-	}
-
-	// ------------------------------------------------------------ formato
-	cur(v, full) {
-		v = flt(v);
-		const s = v < 0 ? "-" : "";
-		const a = Math.abs(v);
-		if (full || a < 1e6) return `${s}$ ${a.toLocaleString("es-CO", { maximumFractionDigits: 0 })}`;
-		if (a < 1e9) return `${s}$ ${(a / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 1 })} M`;
-		return `${s}$ ${(a / 1e9).toLocaleString("es-CO", { maximumFractionDigits: 2 })} mil M`;
-	}
-	num(v, d = 0) { return flt(v).toLocaleString("es-CO", { maximumFractionDigits: d }); }
-	pct(v, d = 1) { return v === null || v === undefined ? "—" : `${flt(v).toLocaleString("es-CO", { maximumFractionDigits: d })}%`; }
-	var(v, inverso) {
-		if (v === null || v === undefined) return `<span class="tg-muted">Sin dato previo</span>`;
-		const up = v >= 0;
-		const bueno = inverso ? !up : up;
-		return `<span class="${bueno ? "tg-up" : "tg-down"}">${up ? "↑" : "↓"} ${this.pct(Math.abs(v))}</span>`;
-	}
-	dr(f) { return `class="tg-drill" data-drill='${JSON.stringify(f).replace(/'/g, "&#39;")}'`; }
-	esc(s) { return frappe.utils.escape_html(s == null ? "" : String(s)); }
-	mes_corto(iso) { return ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][+iso.slice(5, 7) - 1]; }
-	dia_corto(iso) {
-		const d = frappe.datetime.str_to_obj(iso);
-		return `${["dom", "lun", "mar", "mié", "jue", "vie", "sáb"][d.getDay()]} ${d.getDate()}`;
-	}
-	icon(n) { return frappe.utils.icon(n, "sm"); }
-
-	// ------------------------------------------------------------ gráficas SVG mínimas
-	ring(p, color = "var(--tg-blue)") {
-		const v = Math.max(0, Math.min(100, flt(p)));
-		const c = 2 * Math.PI * 22;
-		return `<svg class="tg-ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" class="tg-ring-bg"/>
-			<circle cx="28" cy="28" r="22" stroke="${color}" stroke-dasharray="${(c * v) / 100} ${c}" transform="rotate(-90 28 28)"/>
-			<text x="28" y="32" text-anchor="middle">${Math.round(flt(p))}%</text></svg>`;
-	}
-	spark(vals, color = "var(--tg-blue)") {
-		if (!vals.length) return "";
-		const max = Math.max(...vals.map((v) => Math.abs(v)), 1);
-		const w = 6, g = 3;
-		return `<svg class="tg-spark" viewBox="0 0 ${vals.length * (w + g)} 40" preserveAspectRatio="none">${vals
-			.map((v, i) => `<rect x="${i * (w + g)}" y="${40 - (Math.abs(v) / max) * 38}" width="${w}" height="${(Math.abs(v) / max) * 38}" rx="1.5" fill="${color}" opacity="${i === vals.length - 1 ? 1 : 0.55}"/>`)
-			.join("")}</svg>`;
-	}
-	donut(parts) {
-		const tot = parts.reduce((a, p) => a + Math.max(p.v, 0), 0) || 1;
-		let a0 = -Math.PI / 2;
-		const arcs = parts.map((p, i) => {
-			const a1 = a0 + (Math.max(p.v, 0) / tot) * Math.PI * 2;
-			const large = a1 - a0 > Math.PI ? 1 : 0;
-			const r = 46, R = 70, cx = 75, cy = 75;
-			const pt = (rad, a) => `${cx + rad * Math.cos(a)} ${cy + rad * Math.sin(a)}`;
-			const d = `M ${pt(R, a0)} A ${R} ${R} 0 ${large} 1 ${pt(R, a1)} L ${pt(r, a1)} A ${r} ${r} 0 ${large} 0 ${pt(r, a0)} Z`;
-			a0 = a1;
-			return `<path d="${d}" fill="${p.c || TG_PALETA[i % TG_PALETA.length]}" ${p.drill ? this.dr(p.drill) : ""}><title>${this.esc(p.l)}: ${this.pct((100 * p.v) / tot)}</title></path>`;
-		});
-		return `<svg class="tg-donut" viewBox="0 0 150 150">${arcs.join("")}</svg>`;
-	}
 
 	// ------------------------------------------------------------ render
 	render() {
 		const d = this.data;
 		if (!d) return;
-		this.tablas_export = {};
 		const [desde, hasta] = this.rango();
 		const h = new Date().getHours();
 		const saludo = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
 		const nombre = (d.config.usuario || "").split(" ")[0];
 		const fecha = new Date().toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
-		this.$root.html(`
+		this.pintar(`
 			<div class="tg-head">
 				<div><div class="tg-hello">${saludo}, ${this.esc(nombre)}</div>
 					<div class="tg-sub">${fecha} · ${frappe.datetime.str_to_user(desde)} → ${frappe.datetime.str_to_user(hasta)}</div></div>
 				<div class="tg-controls">
 					<div class="tg-tabs">${TG_PERIODOS.map(([k, l]) => `<button data-periodo="${k}" class="${this.periodo === k ? "on" : ""}">${l}</button>`).join("")}</div>
+					<a class="tg-btn" href="/app/executive-360">Executive 360</a>
 					${d.sedes.length > 1 || this.sede ? `<select class="tg-sede"><option value="">Todas las sedes</option>${d.sedes.map((s) => `<option ${s === this.sede ? "selected" : ""}>${this.esc(s)}</option>`).join("")}</select>` : ""}
 					<label class="tg-check"><input type="checkbox" class="tg-comparar" ${this.comparar ? "checked" : ""}> Comparar vs anterior</label>
 					<button class="tg-btn tg-refresh" title="Actualizar">↻</button>
@@ -212,21 +73,6 @@ class TableroGerencial {
 			<div class="tg-grid-2"><section data-s="alertas"></section><section data-s="cartera_top"></section></div>
 			<div class="tg-foot">Venta = sin IVA y neta de notas crédito · Utilidad = venta − costo de lo vendido · toca cualquier cifra para ver de dónde sale</div>
 		`);
-		this.$root.find("section[data-s]").each((_, el) => this.render_section(el.dataset.s));
-	}
-	render_section(k) {
-		const fn = this["s_" + k];
-		const $s = this.$root.find(`section[data-s="${k}"]`);
-		if (!fn || !$s.length) return;
-		try {
-			$s.html(fn.call(this, this.data)).addClass("tg-card");
-		} catch (e) {
-			console.error("Tablero:", k, e);
-			$s.html(`<div class="tg-muted">No se pudo mostrar esta sección.</div>`).addClass("tg-card");
-		}
-	}
-	titulo(t, sub, extra = "") {
-		return `<div class="tg-title"><div><h3>${t}</h3>${sub ? `<div class="tg-muted">${sub}</div>` : ""}</div>${extra}</div>`;
 	}
 
 	// ------------------------------------------------------------ 1. KPIs

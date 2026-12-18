@@ -95,7 +95,7 @@ def lineas_venta(desde, hasta, cfg=None, extra_where="", params=None, select_ext
 			(case when sii.incoming_rate > 0 or dni.incoming_rate > 0 then 0 else 1 end) as sin_costo,
 			sii.discount_percentage as descuento,
 			(case when sii.base_price_list_rate > 0 then 100 * (1 - sii.base_net_rate / sii.base_price_list_rate) else 0 end) as descuento_lista,
-			si.is_return as es_nc,
+			si.is_return as es_nc, ifnull(it.is_stock_item, 0) as es_inventario,
 			(case when si.is_pos = 1 or si.due_date <= si.posting_date then 1 else 0 end) as contado
 			{select_extra}
 		from `tabSales Invoice` si
@@ -277,14 +277,17 @@ def periodo_anterior(desde, hasta):
 	return add_days(desde, -n), add_days(desde, -1)
 
 
-def meta_mes(mes, segmento=None):
+def meta_mes(mes, segmento=None, vendedor=None):
 	f = get_first_day(mes)
+	if vendedor:
+		return flt(frappe.db.get_value("Meta Tablero", {"mes": f, "vendedor": vendedor}, "monto"))
 	if segmento:
-		return flt(frappe.db.get_value("Meta Tablero", {"mes": f, "segmento": segmento}, "monto"))
-	emp = frappe.db.get_value("Meta Tablero", {"mes": f, "segmento": ("is", "not set")}, "monto")
+		return flt(frappe.db.get_value("Meta Tablero", {"mes": f, "segmento": segmento, "vendedor": ("is", "not set")}, "monto"))
+	emp = frappe.db.get_value("Meta Tablero", {"mes": f, "segmento": ("is", "not set"), "vendedor": ("is", "not set")}, "monto")
 	if emp:
 		return flt(emp)
-	return flt(frappe.db.sql("select sum(monto) from `tabMeta Tablero` where mes = %s", f)[0][0])
+	return flt(frappe.db.sql(
+		"select sum(monto) from `tabMeta Tablero` where mes = %s and ifnull(segmento, '') != '' and ifnull(vendedor, '') = ''", f)[0][0])
 
 
 def as_int(v):
@@ -296,6 +299,9 @@ def vendedor_por_usuario():
 	m = dict(frappe.db.sql(
 		"""select e.user_id, sp.name from `tabSales Person` sp join `tabEmployee` e on e.name = sp.employee
 		where ifnull(e.user_id, '') != ''"""))
+	if frappe.db.has_column("Sales Person", "tablero_usuario"):
+		m.update(dict(frappe.db.sql(
+			"select tablero_usuario, name from `tabSales Person` where ifnull(tablero_usuario, '') != ''")))
 	nombres = {n.lower(): n for n in frappe.get_all("Sales Person", filters={"is_group": 0}, pluck="name")}
 	for u, nombre in frappe.db.sql("select name, full_name from `tabUser` where enabled = 1"):
 		if u not in m and nombre and nombre.lower() in nombres:

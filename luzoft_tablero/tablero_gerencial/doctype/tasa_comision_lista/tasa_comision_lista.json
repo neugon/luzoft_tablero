@@ -1,0 +1,38 @@
+{
+ "doctype": "DocType",
+ "name": "Tasa Comision Lista",
+ "module": "Tablero Gerencial",
+ "istable": 1,
+ "editable_grid": 1,
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
+ "engine": "InnoDB",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "permissions": [],
+ "field_order": [
+  "lista",
+  "tasa"
+ ],
+ "fields": [
+  {
+   "fieldname": "lista",
+   "label": "Lista de precios (categoría de cliente)",
+   "fieldtype": "Link",
+   "options": "Price List",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "tasa",
+   "label": "Comisión (%)",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "reqd": 1
+  }
+ ]
+}

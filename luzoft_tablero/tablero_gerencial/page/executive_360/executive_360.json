@@ -1,0 +1,72 @@
+{
+ "content": null,
+ "creation": "2026-12-18 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Page",
+ "icon": "layout-dashboard",
+ "idx": 0,
+ "modified": "2026-12-18 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Tablero Gerencial",
+ "name": "executive-360",
+ "owner": "Administrator",
+ "page_name": "executive-360",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "Accounts User"
+  },
+  {
+   "role": "Sales Manager"
+  },
+  {
+   "role": "Sales User"
+  },
+  {
+   "role": "Stock Manager"
+  },
+  {
+   "role": "Stock User"
+  },
+  {
+   "role": "Purchase Manager"
+  },
+  {
+   "role": "Purchase User"
+  },
+  {
+   "role": "Delivery Manager"
+  },
+  {
+   "role": "Delivery User"
+  },
+  {
+   "role": "Tablero Gerencial"
+  },
+  {
+   "role": "E360 Gerencia"
+  },
+  {
+   "role": "E360 Ventas"
+  },
+  {
+   "role": "E360 Bodega"
+  },
+  {
+   "role": "E360 Logística"
+  },
+  {
+   "role": "E360 Compras"
+  }
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Executive 360"
+}
