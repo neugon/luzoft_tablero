@@ -1,0 +1,103 @@
+{
+ "doctype": "DocType",
+ "name": "Meta Tablero",
+ "module": "Tablero Gerencial",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-17 12:00:00.000000",
+ "engine": "InnoDB",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "titulo",
+ "field_order": [
+  "mes",
+  "segmento",
+  "column_break_x",
+  "monto",
+  "titulo"
+ ],
+ "fields": [
+  {
+   "fieldname": "mes",
+   "label": "Mes",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Cualquier día del mes; se toma el mes completo."
+  },
+  {
+   "fieldname": "segmento",
+   "label": "Segmento",
+   "fieldtype": "Link",
+   "options": "Segmento Comercial",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Vacío = meta de toda la empresa."
+  },
+  {
+   "fieldname": "column_break_x",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "monto",
+   "label": "Meta de venta (sin IVA)",
+   "fieldtype": "Currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "titulo",
+   "label": "Título",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1
+  }
+ ]
+}

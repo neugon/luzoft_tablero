@@ -1,0 +1,92 @@
+{
+ "doctype": "DocType",
+ "name": "Configuracion Tablero",
+ "module": "Tablero Gerencial",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-17 12:00:00.000000",
+ "engine": "InnoDB",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "issingle": 1,
+ "field_order": [
+  "sec_general",
+  "company",
+  "dimension_sede",
+  "column_break_1",
+  "margen_minimo",
+  "descuento_alto",
+  "sec_tema",
+  "css_global"
+ ],
+ "fields": [
+  {
+   "fieldname": "sec_general",
+   "label": "General",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "company",
+   "label": "Empresa",
+   "fieldtype": "Link",
+   "options": "Company",
+   "description": "Vacío = empresa por defecto."
+  },
+  {
+   "fieldname": "dimension_sede",
+   "label": "Sede se toma de",
+   "fieldtype": "Select",
+   "options": "Centro de costo\nSucursal (Branch)\nNinguna",
+   "default": "Centro de costo"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "margen_minimo",
+   "label": "Margen mínimo sobre la venta (%)",
+   "fieldtype": "Percent",
+   "default": "16.67"
+  },
+  {
+   "fieldname": "descuento_alto",
+   "label": "Descuento considerado alto (%)",
+   "fieldtype": "Percent",
+   "default": "30"
+  },
+  {
+   "fieldname": "sec_tema",
+   "label": "Tema visual",
+   "fieldtype": "Section Break",
+   "collapsible": 1,
+   "description": "CSS que se carga en todas las pantallas del escritorio (opcional)."
+  },
+  {
+   "fieldname": "css_global",
+   "label": "CSS global",
+   "fieldtype": "Code",
+   "options": "CSS"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ]
+}

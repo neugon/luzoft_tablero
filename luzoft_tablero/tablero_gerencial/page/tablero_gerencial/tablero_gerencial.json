@@ -1,0 +1,25 @@
+{
+ "content": null,
+ "creation": "2026-12-17 12:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Page",
+ "icon": "layout-dashboard",
+ "idx": 0,
+ "modified": "2026-12-17 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Tablero Gerencial",
+ "name": "tablero-gerencial",
+ "owner": "Administrator",
+ "page_name": "tablero-gerencial",
+ "roles": [
+  {"role": "System Manager"},
+  {"role": "Accounts Manager"},
+  {"role": "Sales Manager"},
+  {"role": "Tablero Gerencial"}
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Tablero Gerencial"
+}
