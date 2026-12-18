@@ -15,6 +15,7 @@ frappe.query_reports["Tablero Detalle"] = {
 		{ fieldname: "vendedor", depends_on: "eval:['ventas','cotizaciones','cxc'].includes(doc.vista)", label: "Vendedor", fieldtype: "Data" },
 		{ fieldname: "cliente", depends_on: "eval:['ventas','cxc'].includes(doc.vista)", label: "Cliente", fieldtype: "Link", options: "Customer" },
 		{ fieldname: "grupo", depends_on: "eval:['ventas','inventario'].includes(doc.vista)", label: "Grupo de artículo", fieldtype: "Link", options: "Item Group" },
+		{ fieldname: "bodega", depends_on: "eval:['inventario'].includes(doc.vista)", label: "Bodega", fieldtype: "Link", options: "Warehouse" },
 		{ fieldname: "marca", depends_on: "eval:['ventas'].includes(doc.vista)", label: "Marca", fieldtype: "Data" },
 		{ fieldname: "lista", depends_on: "eval:['ventas'].includes(doc.vista)", label: "Lista de precios", fieldtype: "Link", options: "Price List" },
 		{ fieldname: "item", depends_on: "eval:['ventas'].includes(doc.vista)", label: "Artículo", fieldtype: "Link", options: "Item" },

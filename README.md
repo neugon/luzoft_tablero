@@ -9,7 +9,8 @@ los documentos que la forman, usando las mismas consultas del tablero, así que 
 | Gerencia | `/app/tablero-gerencial` | Ventas, utilidad, segmentos, ciclo de efectivo, rentabilidad, cartera y flujo de caja |
 | Ventas | `/app/e360-ventas` | "Mi tablero" del vendedor: meta, ritmo, cotizaciones, cartera, clientes por recuperar y comisión |
 | Logística | `/app/e360-logistica` | Cola de despachos, traslados, recepciones, guías, heatmap y tiempos de despacho |
-| Bodega / Compras | — | En construcción |
+| Bodega | `/app/e360-bodega` | Igual que Logística (como en NexControl), con el aviso "No despachar sin pago" y el mapa de bodegas |
+| Compras | `/app/e360-compras` | Centro de Compras: qué pedir hoy, a quién y cuánto; arma órdenes de compra en borrador |
 
 ## Instalación
 
@@ -36,7 +37,7 @@ El nombre técnico es `luzoft_tablero`; el nombre visible es **Executive 360**.
 
 | Dónde | Qué |
 |---|---|
-| **Configuracion Tablero** | Empresa, sede (centro de costo o sucursal), margen mínimo, descuento alto, tasas de comisión por lista de precios, umbrales de logística y CSS global opcional. |
+| **Configuracion Tablero** | Empresa, sede (centro de costo o sucursal), margen mínimo, descuento alto, tasas de comisión por lista de precios, umbrales de logística, política de compras (meses de cobertura, tiempo de entrega por defecto, listas para ver margen) y CSS global opcional. |
 | **Segmento Comercial** | Segmentos con color y orden; se asignan en la ficha del Vendedor. |
 | **Meta Tablero** | Meta mensual de la empresa, de un segmento o de un vendedor. |
 
@@ -47,6 +48,11 @@ El nombre técnico es `luzoft_tablero`; el nombre visible es **Executive 360**.
 - **Cartera y cuentas por pagar**: saldo abierto por documento según el Payment Ledger, con su vencimiento real.
 - **Logística**: orden de venta → nota de entrega en borrador (preparar/serializar) → nota de entrega enviada
   (despacho). "Sin pago" = contado y el anticipo no cubre el total.
+- **Compras**: velocidad = 50% última semana + 30% último mes + 20% últimos 3 meses (salidas reales por venta).
+  Mínimo = el mayor entre el nivel de reorden del artículo y velocidad × 30 × meses de cobertura.
+  Sugerencia = mínimo + velocidad × tiempo de entrega − stock − lo que viene en OC − lo que viene en traslado.
+  El tiempo de entrega es el del artículo o, si no tiene, el de la configuración. El proveedor es el proveedor
+  por defecto del artículo o el de su última orden de compra. "Armar OC" crea la orden en **borrador**; nunca la envía.
 
 ## Licencia
 

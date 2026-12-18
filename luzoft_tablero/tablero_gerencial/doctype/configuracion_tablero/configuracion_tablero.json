@@ -29,6 +29,11 @@
   "horas_serializar_alerta",
   "col_log",
   "sla_despacho_horas",
+  "sec_compras",
+  "compras_meses_cobertura",
+  "compras_lead_time",
+  "col_comp",
+  "compras_listas_margen",
   "sec_tema",
   "css_global"
  ],
@@ -126,6 +131,34 @@
    "label": "Meta de despacho (horas desde la orden)",
    "fieldtype": "Int",
    "default": "24"
+  },
+  {
+   "fieldname": "sec_compras",
+   "label": "Centro de Compras",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "compras_meses_cobertura",
+   "label": "Meses de rotación a cubrir (política general)",
+   "fieldtype": "Float",
+   "default": "1.5",
+   "description": "El mínimo de cada artículo = el mayor entre su nivel de reorden y venta diaria × 30 × estos meses."
+  },
+  {
+   "fieldname": "compras_lead_time",
+   "label": "Tiempo de entrega por defecto (días)",
+   "fieldtype": "Int",
+   "default": "10",
+   "description": "Se usa cuando el artículo no tiene 'Tiempo de entrega en días'."
+  },
+  {
+   "fieldname": "col_comp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "compras_listas_margen",
+   "label": "Listas de precios para ver margen (máx. 4, una por línea)",
+   "fieldtype": "Small Text"
   },
   {
    "fieldname": "sec_tema",

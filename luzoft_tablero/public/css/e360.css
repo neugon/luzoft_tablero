@@ -387,3 +387,53 @@ tr.e360-sel td { background: color-mix(in srgb, var(--tg-blue) 9%, transparent);
 .v-contact a.wa { background: color-mix(in srgb, var(--tg-green) 16%, transparent); color: var(--tg-green) !important; }
 .v-contact a svg { stroke: currentColor; }
 @media (max-width: 1100px) { .v-cat, .v-com { grid-template-columns: 1fr; } .v-com > span { display: none; } .v-rec-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------------- Centro de Compras */
+.cc-logo { display: inline-flex; width: 30px; height: 30px; border-radius: 9px; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tg-blue) 16%, transparent); color: var(--tg-blue); vertical-align: middle; margin-right: 6px; }
+.cc-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.cc-kpis > div { display: flex; gap: 10px; align-items: center; background: var(--tg-card); border: 1px solid var(--tg-line); border-radius: 14px; padding: 12px 14px; font-size: 13px; }
+.cc-kpis > div > div > b { font-size: 22px; font-weight: 800; margin-right: 4px; }
+.cc-i { display: inline-flex; flex: none; width: 34px; height: 34px; border-radius: 10px; align-items: center; justify-content: center; background: var(--tg-soft); }
+.cc-i.r { color: var(--tg-red); background: color-mix(in srgb, var(--tg-red) 14%, transparent); }
+.cc-i.a { color: var(--tg-amber); background: color-mix(in srgb, var(--tg-amber) 16%, transparent); }
+.cc-i.g { color: var(--tg-green); background: color-mix(in srgb, var(--tg-green) 14%, transparent); }
+.cc-i.b { color: var(--tg-blue); background: color-mix(in srgb, var(--tg-blue) 14%, transparent); }
+.cc-banner { margin-bottom: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cc-decision { display: grid; grid-template-columns: 220px 1fr; gap: 14px; align-items: stretch; }
+.cc-dec-h { display: flex; gap: 10px; align-items: flex-start; }
+.cc-provs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.cc-prov { border: 1px solid var(--tg-line); border-radius: 12px; padding: 10px; font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cc-prov.sin { border-style: dashed; }
+.cc-prov.mas { justify-content: center; background: var(--tg-soft); }
+.cc-prov-a { display: flex; gap: 6px; align-items: center; margin-top: auto; flex-wrap: wrap; }
+.cc-armar { background: var(--tg-blue) !important; color: #fff !important; border-color: var(--tg-blue) !important; }
+.cc-tabs { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.cc-filtros { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 10px; }
+.cc-filtros .cc-q { max-width: 420px; }
+.cc-sel { display: flex; flex-direction: column; font-size: 11px; color: var(--tg-muted); margin: 0; gap: 2px; }
+.cc-sel select { min-width: 140px; border: 1px solid var(--tg-line); border-radius: 8px; padding: 4px 8px; background: var(--tg-card); color: var(--text-color); font-size: 13px; }
+.cc-scroll { overflow-x: auto; }
+.cc-tabla td { vertical-align: top; }
+.cc-tabla tr.log-click:hover td { background: var(--tg-soft); }
+.cc-ref { font-family: var(--font-stack-monospace, monospace); font-weight: 700; color: var(--tg-blue); font-size: 12px; }
+.cc-mg { display: flex; gap: 6px; font-size: 11px; white-space: nowrap; }
+.cc-politica { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--tg-blue) 8%, transparent); font-size: 13px; }
+.cc-nivel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--tg-line); font-size: 13px; }
+.cc-nivel span { display: block; font-size: 12px; }
+.cc-nivel .tg-hb { max-width: none; height: 8px; }
+.cc-big { margin-bottom: 10px; } .cc-big b { font-size: 24px; font-weight: 800; }
+.cc-perd, .cc-ago { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 7px 0; border-bottom: 1px solid var(--tg-line); font-size: 12.5px; }
+.cc-perd .r, .cc-ago .r { text-align: right; white-space: nowrap; }
+.cc-matriz { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cc-cuad { border: 1px solid var(--tg-line); border-radius: 12px; padding: 12px; font-size: 12.5px; }
+.cc-cuad.r { border-color: color-mix(in srgb, var(--tg-red) 40%, transparent); background: color-mix(in srgb, var(--tg-red) 6%, transparent); }
+.cc-cuad.a { border-color: color-mix(in srgb, var(--tg-amber) 40%, transparent); background: color-mix(in srgb, var(--tg-amber) 6%, transparent); }
+.cc-cuad.b { border-color: color-mix(in srgb, var(--tg-blue) 40%, transparent); background: color-mix(in srgb, var(--tg-blue) 6%, transparent); }
+.cc-cuad .h { display: flex; justify-content: space-between; font-size: 14px; }
+.cc-cuad .h span { font-weight: 800; font-size: 18px; }
+.cc-qi { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--tg-line); }
+.cc-acc { margin-top: 8px; font-weight: 700; }
+.log-mapa { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.log-mapa > div { border: 1px solid var(--tg-line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
+.log-mapa b.v { display: block; font-size: 18px; font-weight: 800; }
+@media (max-width: 1100px) { .cc-kpis, .cc-provs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cc-decision, .cc-matriz { grid-template-columns: 1fr; } }

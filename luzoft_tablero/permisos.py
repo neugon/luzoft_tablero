@@ -35,8 +35,9 @@ def puede(page, user=None):
 		return bool(roles & {r.role for r in doc.roles})
 
 
-def check(page):
-	if not puede(page):
+def check(*pages):
+	"""Pasa si el usuario puede ver al menos una de las páginas."""
+	if not any(puede(p) for p in pages):
 		frappe.throw("No tienes permiso para ver este tablero.", frappe.PermissionError)
 
 

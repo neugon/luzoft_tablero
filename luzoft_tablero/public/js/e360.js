@@ -11,9 +11,9 @@ window.TG_PALETA = ["#3b82f6", "#a855f7", "#f59e0b", "#10b981", "#ef4444", "#06b
 window.E360_TABLEROS = [
 	{ page: "tablero-gerencial", titulo: "Gerencia", icon: "layout-dashboard", desc: "Ventas, utilidad, cartera, flujo de caja y todo el negocio", color: "#3b82f6" },
 	{ page: "e360-ventas", titulo: "Ventas", icon: "receipt", desc: "Tu meta, tu ritmo, cotizaciones por cerrar y clientes", color: "#10b981" },
-	{ page: "e360-bodega", titulo: "Bodega", icon: "package", desc: "Despachos, seriales e inventario", color: "#f59e0b", pronto: true },
+	{ page: "e360-bodega", titulo: "Bodega", icon: "package", desc: "Despachos, seriales, bodegas y stock crítico", color: "#f59e0b" },
 	{ page: "e360-logistica", titulo: "Logística", icon: "truck", desc: "Traslados, remisiones y envíos", color: "#a855f7" },
-	{ page: "e360-compras", titulo: "Compras", icon: "shopping-cart", desc: "Órdenes, recepciones y proveedores", color: "#ef4444", pronto: true },
+	{ page: "e360-compras", titulo: "Compras", icon: "shopping-cart", desc: "Qué pedir hoy, a quién y cuánto", color: "#ef4444" },
 ];
 
 window.E360Base = class E360Base {

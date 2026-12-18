@@ -32,7 +32,7 @@ def _sede(cfg, valor):
 
 @frappe.whitelist()
 def get_logistica(vendedor=None, sede=None):
-	P.check(PAGE)
+	P.check(PAGE, "e360-bodega")
 	cfg = _cfg()
 	cola = cola_despachos(cfg)
 	if vendedor:
@@ -71,7 +71,22 @@ def get_logistica(vendedor=None, sede=None):
 		"heatmap": heatmap_despachos(cfg),
 		"tiempos": tiempos_despacho(cfg),
 		"top_movidos": top_movidos(cfg),
+		"mapa_bodegas": mapa_bodegas(cfg),
 	}
+
+
+def mapa_bodegas(cfg):
+	"""Stock y valor por bodega (sin tránsito), con referencias en cero o negativas."""
+	rows = frappe.db.sql(
+		"""select b.warehouse, w.warehouse_type, count(distinct case when b.actual_qty > 0 then b.item_code end) as refs,
+			sum(case when b.actual_qty > 0 then b.actual_qty else 0 end) as unidades, sum(b.stock_value) as valor,
+			sum(case when b.actual_qty < 0 then 1 else 0 end) as negativos, sum(b.reserved_qty) as reservado
+		from `tabBin` b join `tabWarehouse` w on w.name = b.warehouse
+		where w.company = %s group by b.warehouse having refs > 0 or negativos > 0 or valor != 0 order by valor desc""", cfg.company, as_dict=True)
+	total = sum(flt(r.valor) for r in rows) or 1
+	return [{"bodega": r.warehouse, "nombre": _sede(cfg, r.warehouse), "transito": r.warehouse_type == "Transit", "refs": cint(r.refs),
+			 "unidades": flt(r.unidades), "valor": flt(r.valor), "pct": round(100 * flt(r.valor) / total, 1),
+			 "negativos": cint(r.negativos), "reservado": flt(r.reservado)} for r in rows]
 
 
 # ---------------------------------------------------------------- cola

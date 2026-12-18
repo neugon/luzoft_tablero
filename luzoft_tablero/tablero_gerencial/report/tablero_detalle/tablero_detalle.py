@@ -27,7 +27,7 @@ VISTA_TABLEROS = {
 	"ventas": ["e360-ventas"],
 	"cotizaciones": ["e360-ventas"],
 	"cxc": ["e360-ventas"],
-	"inventario": ["e360-bodega", "e360-compras"],
+	"inventario": ["e360-bodega", "e360-logistica", "e360-compras"],
 	"cxp": ["e360-compras"],
 }
 
@@ -294,13 +294,15 @@ def inventario(f):
 	cond = ""
 	if f.grupo:
 		cond += " and it.item_group = %(g)s"
+	if f.bodega:
+		cond += " and b.warehouse = %(b)s"
 	rows = frappe.db.sql(
 		f"""select b.item_code as item, it.item_name as nombre, it.item_group as grupo, b.warehouse as bodega,
 			b.actual_qty as qty, b.valuation_rate as costo_unit, b.stock_value as valor
 		from `tabBin` b join `tabItem` it on it.name = b.item_code join `tabWarehouse` w on w.name = b.warehouse
 		where w.company = %(c)s and (b.actual_qty != 0 or b.stock_value != 0) {cond}
 		order by b.stock_value desc""",
-		{"c": cfg.company, "g": f.grupo}, as_dict=True)
+		{"c": cfg.company, "g": f.grupo, "b": f.bodega}, as_dict=True)
 	for r in rows:
 		r.currency = cfg.currency
 	cols = [
