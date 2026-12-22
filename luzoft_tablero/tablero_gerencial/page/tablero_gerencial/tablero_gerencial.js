@@ -1,14 +1,127 @@
 // Executive 360 · Gerencia — Luzoft
+// La página es un "shell": barra lateral con grupos (Principal, …) y pestañas; cada opción monta su tablero.
 // Todo número con la clase .tg-drill abre el reporte "Tablero Detalle" con los filtros que lo explican.
 
 frappe.pages["tablero-gerencial"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({ parent: wrapper, title: "Tablero Gerencial", single_column: true });
-	wrapper.tablero = new TableroGerencial(page, wrapper);
+	wrapper.shell = new E360Shell(page, wrapper);
 };
 frappe.pages["tablero-gerencial"].on_page_show = function (wrapper) {
-	if (wrapper.tablero && wrapper.tablero.data) wrapper.tablero.cargar(true);
+	if (wrapper.shell) wrapper.shell.mostrar(frappe.get_route()[1] || "dashboard", true);
 };
 
+const E360_PRINCIPAL = [
+	{
+		grupo: "principal", titulo: "Principal", icon: "layout-dashboard", color: "#3b82f6",
+		items: [
+			{ key: "dashboard", titulo: "Dashboard", icon: "layout-dashboard", crear: (pg, w) => new TableroGerencial(pg, w) },
+			{ key: "vendedor", titulo: "Dashboard x Vendedor", icon: "user", crear: (pg) => { const v = new E360Ventas(pg); v.embebido = true; return v; } },
+			{ key: "logistica", titulo: "Dashboard Logística", icon: "truck", crear: (pg) => new E360Logistica(pg, "tablero-gerencial/logistica") },
+			{ key: "sucursales", titulo: "Comparativo Sucursales", icon: "git-compare", crear: (pg) => new E360Sucursales(pg) },
+			{ key: "capital", titulo: "Capital de Trabajo", icon: "piggy-bank", crear: (pg) => new E360Capital(pg) },
+			{ key: "flujo", titulo: "Flujo de Caja", icon: "chart-line", crear: (pg) => new E360Flujo(pg) },
+			{ key: "excepciones", titulo: "Centro de Excepciones", icon: "shield-alert", crear: (pg) => new E360Excepciones(pg) },
+		],
+	},
+];
+
+// Principal + el resto de grupos (public/js/e360_menu.js), sin lo que el usuario no puede leer.
+const E360_MENU = E360_PRINCIPAL.concat(window.E360_MENU_EXTRA || [])
+	.map((g) => ({ ...g, items: g.items.filter((it) => !it.dt || frappe.model.can_read(it.dt)) }))
+	.filter((g) => g.items.length);
+const e360_val = (v) => (typeof v === "function" ? v() : v);
+
+class E360Shell {
+	constructor(page, wrapper) {
+		this.page = page;
+		this.wrapper = wrapper;
+		this.vistas = {};
+		this.abiertas = ["dashboard"];
+		this.items = {};
+		E360_MENU.forEach((g) => g.items.forEach((it) => (this.items[it.key] = { ...it, grupo: g })));
+		page.main.addClass("e360-shell-main");
+		this.$s = $(`<div class="e360-shell"><nav class="e360-rail"></nav><div class="e360-fly" style="display:none"></div>
+			<div class="e360-body"><div class="e360-tabsbar"></div><div class="e360-views"></div></div></div>`).appendTo(page.main);
+		this.$rail = this.$s.find(".e360-rail");
+		this.$fly = this.$s.find(".e360-fly");
+		this.pintar_rail();
+		this.$rail.on("click", "[data-grupo]", (e) => this.abrir_fly($(e.currentTarget).data("grupo"), e.currentTarget));
+		this.$fly.on("click", "[data-ir]", (e) => { this.$fly.hide(); this.ir($(e.currentTarget).data("ir")); });
+		this.$fly.on("click", "a[data-url]", (e) => {
+			const it = this.items[$(e.currentTarget).data("url")];
+			if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+			e.preventDefault();
+			this.$fly.hide();
+			e360_abrir(e360_val(it.url));
+		});
+		this.$s.on("click", ".e360-tabsbar [data-tab]", (e) => this.ir($(e.currentTarget).data("tab")));
+		this.$s.on("click", ".e360-tabsbar [data-cerrar]", (e) => { e.stopPropagation(); this.cerrar($(e.currentTarget).data("cerrar")); });
+		$(document).on("click.e360fly", (e) => { if (!$(e.target).closest(".e360-fly, .e360-rail").length) this.$fly.hide(); });
+		this.mostrar(frappe.get_route()[1] || "dashboard");
+	}
+	pintar_rail() {
+		this.$rail.html(E360_MENU.map((g) => `<button class="e360-rail-btn" data-grupo="${g.grupo}" title="${g.titulo}" style="--c:${g.color}">${frappe.utils.icon(g.icon, "md")}</button>`).join(""));
+	}
+	abrir_fly(grupo, el) {
+		const g = E360_MENU.find((x) => x.grupo === grupo);
+		if (this.$fly.is(":visible") && this.$fly.data("g") === grupo) return this.$fly.hide();
+		const fila = (it) => it.url
+			? `<a data-url="${it.key}" href="${e360_href(e360_val(it.url))}" ${typeof e360_val(it.url) === "string" ? 'target="_blank" rel="noopener"' : ""} title="Abre la pantalla de ERPNext">${frappe.utils.icon(it.icon, "sm")}<span>${it.titulo}</span><small class="ext">↗</small></a>`
+			: `<button data-ir="${it.key}" class="${this.actual === it.key ? "on" : ""} ${it.pronto ? "pronto" : ""}">${frappe.utils.icon(it.icon, "sm")}<span>${it.titulo}</span>${it.pronto ? "<small>pronto</small>" : ""}</button>`;
+		this.$fly.data("g", grupo).html(`<div class="e360-fly-h"><span style="--c:${g.color}">${frappe.utils.icon(g.icon, "sm")}</span>${g.titulo.toUpperCase()}</div>
+			<div class="e360-fly-list">${g.items.map(fila).join("")}</div>`).css({ top: 0 }).show();
+		// Que el menú quepa en la pantalla: se alinea con el botón, pero sube si se sale por abajo.
+		const alto = this.$fly.outerHeight(), btn = $(el).position().top, vis = window.innerHeight - this.$s[0].getBoundingClientRect().top - 16;
+		this.$fly.css({ top: Math.max(Math.min(btn - 8, vis - alto), 0) });
+	}
+	ir(key) {
+		frappe.set_route(...(key === "dashboard" ? ["tablero-gerencial"] : ["tablero-gerencial", key]));
+	}
+	mostrar(key, desde_show) {
+		if (!this.items[key] || this.items[key].url) key = "dashboard";
+		this.actual = key;
+		if (!this.abiertas.includes(key)) this.abiertas.push(key);
+		this.$s.find(".e360-views > div").hide();
+		let v = this.vistas[key];
+		if (!v) {
+			const $v = $(`<div class="e360-view" data-v="${key}"></div>`).appendTo(this.$s.find(".e360-views"));
+			const it = this.items[key];
+			if (it.pronto) {
+				$v.html(`<div class="tg-root"><div class="tg-card e360-pronto" style="--c:${it.grupo.color}">
+					<span class="e360-pronto-ic">${frappe.utils.icon(it.icon, "lg")}</span>
+					<div><small>${frappe.utils.escape_html(it.grupo.titulo)} · en construcción</small><h3>${frappe.utils.escape_html(it.titulo)}</h3>
+					<p>${frappe.utils.escape_html(typeof it.pronto === "string" ? it.pronto : "")}</p>
+					<p class="tg-muted">Esta vista está en la hoja de ruta de Executive 360. Mientras tanto, la información está en ERPNext.</p></div></div></div>`);
+				v = this.vistas[key] = { $v };
+			} else {
+				try {
+					v = this.vistas[key] = { $v, tablero: it.crear({ main: $v, set_title() {} }, this.wrapper) };
+				} catch (e) {
+					console.error("Executive 360:", key, e);
+					$v.html(`<div class="tg-root"><div class="tg-card tg-empty"><h3>${it.titulo}</h3>No se pudo abrir esta vista. Recarga la página (Ctrl + Shift + R); si sigue, avísale a Luzoft.</div></div>`);
+					v = this.vistas[key] = { $v };
+				}
+			}
+		} else if (desde_show && v.tablero && v.tablero.data) {
+			v.tablero.cargar(true);
+		}
+		v.$v.show();
+		this.page.set_title(key === "dashboard" ? "Tablero Gerencial" : this.items[key].titulo);
+		this.pintar_tabs();
+		this.$rail.find("[data-grupo]").removeClass("on").filter(`[data-grupo="${this.items[key].grupo.grupo}"]`).addClass("on");
+	}
+	cerrar(key) {
+		this.abiertas = this.abiertas.filter((k) => k !== key);
+		if (this.actual === key) this.ir(this.abiertas[this.abiertas.length - 1] || "dashboard");
+		else this.pintar_tabs();
+	}
+	pintar_tabs() {
+		this.$s.find(".e360-tabsbar").html(this.abiertas.map((k) => {
+			const it = this.items[k];
+			return `<button data-tab="${k}" class="${k === this.actual ? "on" : ""}">${frappe.utils.icon(it.icon, "sm")}<span>${k === "dashboard" ? "Dashboard Gerencial" : it.titulo}</span>${k === "dashboard" ? "" : `<i data-cerrar="${k}">✕</i>`}</button>`;
+		}).join(""));
+	}
+}
 
 class TableroGerencial extends E360Base {
 	constructor(page, wrapper) {

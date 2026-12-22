@@ -51,6 +51,12 @@ def autorizar(f):
 
 def execute(filters=None):
 	f = autorizar(frappe._dict(filters or {}))
+	# otra empresa (comparativo de sucursales): solo Gerencia, y la empresa debe existir
+	if f.empresa and frappe.db.exists("Company", f.empresa):
+		from luzoft_tablero import permisos as P
+
+		if P.puede("tablero-gerencial"):
+			frappe.flags.e360_empresa = f.empresa
 	vista = f.vista or "ventas"
 	fn = {
 		"ventas": ventas,
@@ -179,7 +185,9 @@ def cartera(f, party_type):
 	rows = D.saldos_abiertos(party_type, nowdate(), cfg, f.sede if party_type == "Customer" else None)
 	if f.bucket:
 		rows = [r for r in rows if D.bucket_flujo(r.dias_vencido) == f.bucket]
-	if f.edad:
+	if f.edad == "0-30":
+		rows = [r for r in rows if r.dias_vencido <= 30]
+	elif f.edad:
 		rows = [r for r in rows if D.bucket_edad(r.dias_vencido) == f.edad]
 	if cint(f.solo_vencido):
 		rows = [r for r in rows if r.dias_vencido > 0]
@@ -189,6 +197,8 @@ def cartera(f, party_type):
 		rows = [r for r in rows if (r.vendedor or "Sin vendedor") == f.vendedor]
 	if f.cliente:
 		rows = [r for r in rows if r.tercero == f.cliente]
+	if f.proveedor and party_type == "Supplier":
+		rows = [r for r in rows if r.tercero == f.proveedor]
 	if f.documentos:
 		docs = set(frappe.parse_json(f.documentos))
 		rows = [r for r in rows if r.documento in docs]
@@ -295,14 +305,16 @@ def inventario(f):
 	if f.grupo:
 		cond += " and it.item_group = %(g)s"
 	if f.bodega:
-		cond += " and b.warehouse = %(b)s"
+		cond += " and w.lft >= %(bl)s and w.rgt <= %(br)s"
+		bl, br = frappe.db.get_value("Warehouse", f.bodega, ["lft", "rgt"]) or (0, 0)
+		f.bl, f.br = bl, br
 	rows = frappe.db.sql(
 		f"""select b.item_code as item, it.item_name as nombre, it.item_group as grupo, b.warehouse as bodega,
 			b.actual_qty as qty, b.valuation_rate as costo_unit, b.stock_value as valor
 		from `tabBin` b join `tabItem` it on it.name = b.item_code join `tabWarehouse` w on w.name = b.warehouse
 		where w.company = %(c)s and (b.actual_qty != 0 or b.stock_value != 0) {cond}
 		order by b.stock_value desc""",
-		{"c": cfg.company, "g": f.grupo, "b": f.bodega}, as_dict=True)
+		{"c": cfg.company, "g": f.grupo, "b": f.bodega, "bl": f.bl, "br": f.br}, as_dict=True)
 	for r in rows:
 		r.currency = cfg.currency
 	cols = [

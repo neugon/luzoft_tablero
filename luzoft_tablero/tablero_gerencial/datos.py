@@ -21,7 +21,7 @@ SIN_SEDE = "Sin sede"
 # ---------------------------------------------------------------- configuración
 def config():
 	c = frappe.get_cached_doc("Configuracion Tablero")
-	company = c.company or frappe.defaults.get_user_default("Company") or frappe.db.get_single_value(
+	company = frappe.flags.get("e360_empresa") or c.company or frappe.defaults.get_user_default("Company") or frappe.db.get_single_value(
 		"Global Defaults", "default_company"
 	)
 	if not company:

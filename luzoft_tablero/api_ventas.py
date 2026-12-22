@@ -70,8 +70,8 @@ def cotizaciones(cfg, desde=None, hasta=None, abiertas=False):
 
 
 @frappe.whitelist()
-def get_ventas(desde=None, hasta=None, vendedor=None, lista=None):
-	P.check(PAGE)
+def get_ventas(desde=None, hasta=None, vendedor=None, lista=None, cliente=None, inactividad=60):
+	P.check(PAGE, "tablero-gerencial")
 	cfg = D.config()
 	hoy = getdate(nowdate())
 	desde, hasta = getdate(desde or get_first_day(hoy)), getdate(hasta or hoy)
@@ -82,6 +82,8 @@ def get_ventas(desde=None, hasta=None, vendedor=None, lista=None):
 		"vendedores": vendedores_activos() if gerente else [],
 		"vendedor": vend,
 		"rango": {"desde": str(desde), "hasta": str(hasta)},
+		"vista_gerencia": gerente and P.puede("tablero-gerencial"),
+		"listas": frappe.get_all("Price List", filters={"selling": 1, "enabled": 1}, pluck="name", order_by="name"),
 	}
 	if not vend:
 		base["sin_vendedor"] = True
@@ -94,29 +96,38 @@ def get_ventas(desde=None, hasta=None, vendedor=None, lista=None):
 	mias = [r for r in todas if es(r)]
 	if lista:
 		mias = [r for r in mias if r.lista == lista]
+	q = (cliente or "").strip().lower()
+	if q:
+		mias = [r for r in mias if q in f"{r.cliente} {r.cliente_nombre}".lower()]
+	inactividad = max(cint(inactividad) or 60, 1)
 	en = lambda rows, a, b: [r for r in rows if a <= getdate(r.fecha) <= b]  # noqa: E731
 	periodo = en(mias, desde, hasta)
 	anterior = en(mias, ant_desde, ant_hasta)
 
-	cxc = [c for c in D.saldos_abiertos("Customer", hoy, cfg) if vend == TODOS or c.vendedor == vend]
+	cxc = [c for c in D.saldos_abiertos("Customer", hoy, cfg) if (vend == TODOS or c.vendedor == vend)
+		   and (not q or q in f"{c.tercero} {c.tercero_nombre}".lower())]
 	vencida = [c for c in cxc if c.dias_vencido > 0]
 
 	out = dict(base)
 	out["lista"] = lista
+	out["cliente"] = cliente or ""
+	out["inactividad"] = inactividad
 	out["kpis"] = _kpis(periodo, mias, vencida, hoy, vend)
 	out["carrera"] = _carrera(mias, hoy, vend)
-	qts_abiertas = [q for q in cotizaciones(cfg, abiertas=True) if vend == TODOS or q.vendedor == vend]
+	qts_abiertas = [x for x in cotizaciones(cfg, abiertas=True) if (vend == TODOS or x.vendedor == vend)
+					and (not q or q in f"{x.cliente} {x.cliente_nombre}".lower())]
 	out["para_cerrar"] = _para_cerrar(qts_abiertas, hoy)
 	out["pipeline"] = _pipeline(qts_abiertas, hoy)
 	out["llegaron"] = _llegaron(qts_abiertas, cfg)
 	out["te_deben"] = _te_deben(vencida, periodo)
-	out["recomprar"], out["recuperar"] = _clientes_dormidos(mias, desde, hasta, hoy)
+	out["recomprar"], out["recuperar"] = _clientes_dormidos(mias, desde, hasta, hoy, inactividad)
 	out["posicion"] = _posicion(todas, desde, hasta, vend, gerente, cfg)
 	out["top_clientes"] = _top(periodo, "cliente", "cliente_nombre")
 	out["top_productos"] = _top(periodo, "item", "item_nombre", qty=True)
 	out["categorias"] = _categorias(periodo, anterior)
 	out["mejores"] = _mejores(periodo, mias)
-	out["comision"] = _comision(mias, cxc, hoy, cfg)
+	out["comision"] = _comision(mias, cxc, hoy, cfg, vend)
+	out["dias_con_venta"] = len({str(r.fecha) for r in mias if get_first_day(hoy) <= getdate(r.fecha) <= hoy and not r.es_nc})
 	return out
 
 
@@ -231,7 +242,7 @@ def _te_deben(vencida, periodo):
 			"alerta": alerta, "mas_viejo": viejo}
 
 
-def _clientes_dormidos(mias, desde, hasta, hoy):
+def _clientes_dormidos(mias, desde, hasta, hoy, inactividad=60):
 	"""Por recomprar: compran seguido y ya pasaron del doble de su ritmo.
 	Por recuperar: le compraron antes y no han comprado en el periodo."""
 	hist = defaultdict(lambda: {"fechas": set(), "venta": 0.0, "nombre": "", "lista": "", "mes": defaultdict(float), "anio": defaultdict(float)})
@@ -267,7 +278,7 @@ def _clientes_dormidos(mias, desde, hasta, hoy):
 				"anio_ant": x["anio"].get(hoy.year - 1, 0), "anio_act": x["anio"].get(hoy.year, 0)}
 		if ritmo and len(fechas) >= 3 and sin > 2 * max(ritmo, 3) and sin <= 180:
 			recomprar.append(fila)
-		if c not in en_periodo and ultima < desde:
+		if c not in en_periodo and ultima < desde and sin >= inactividad:
 			recuperar.append(fila)
 	recomprar.sort(key=lambda f: -f["mensual"])
 	recuperar.sort(key=lambda f: -f["mensual"])
@@ -283,7 +294,7 @@ def _clientes_dormidos(mias, desde, hasta, hoy):
 		"dormida": sum(f["mensual"] for f in recuperar if f["compras"] > 1),
 		"clientes": len(recuperar),
 		"fuera_ritmo": len([f for f in recuperar if f["veces"] and f["veces"] >= 3]),
-		"b60": len([f for f in recuperar if 60 <= f["sin_comprar"] < 180]),
+		"b60": len([f for f in recuperar if f["sin_comprar"] < 180]),
 		"b180": len([f for f in recuperar if f["sin_comprar"] >= 180]),
 	}
 	return ({"n": len(recomprar), "top": recomprar[:5]},
@@ -377,7 +388,20 @@ def _mejores(periodo, mias):
 			"facturas": sum(f["facturas"] for f in filas)}
 
 
-def _comision(mias, cxc, hoy, cfg):
+def tramo_meta(conf, cumplimiento):
+	"""(% de la tasa que se paga, tramo siguiente) según el cumplimiento de la meta. Sin tramos = 100 %."""
+	tramos = sorted(((flt(t.desde), flt(t.pago)) for t in (conf.get("comision_tramos") or [])), key=lambda t: t[0])
+	if not tramos or cumplimiento is None:
+		return 100.0, None
+	pago = 0.0
+	for desde, p in tramos:
+		if cumplimiento >= desde:
+			pago = p
+	sig = next(({"desde": d, "pago": p} for d, p in tramos if d > cumplimiento and p > pago), None)
+	return pago, sig
+
+
+def _comision(mias, cxc, hoy, cfg, vend=None):
 	"""Comisión del mes por categoría de cliente (lista de precios) y la que queda retenida por facturas vencidas."""
 	conf = frappe.get_cached_doc("Configuracion Tablero")
 	tasas = {t.lista: flt(t.tasa) for t in (conf.get("comision_tasas") or [])}
@@ -386,16 +410,26 @@ def _comision(mias, cxc, hoy, cfg):
 	solo_inv = cint(conf.get("comision_solo_inventario"))
 	m_ini = get_first_day(hoy)
 	lineas = [r for r in mias if m_ini <= getdate(r.fecha) <= hoy and (r.es_inventario or not solo_inv)]
+	# cumplimiento de la meta del mes (venta del mes, misma base que la meta) → qué parte de la tasa se paga
+	meta = D.meta_mes(hoy) if vend in (None, TODOS) else D.meta_mes(hoy, vendedor=vend)
+	venta_meta = sum(r.venta for r in mias if m_ini <= getdate(r.fecha) <= hoy)
+	cumplimiento = round(100.0 * venta_meta / meta, 1) if meta else None
+	pago, siguiente = tramo_meta(conf, cumplimiento)
+	factor = pago / 100
 	g = defaultdict(float)
 	por_factura = defaultdict(float)
 	for r in lineas:
 		g[r.lista or "Sin lista"] += r.venta
-		por_factura[r.factura] += r.venta * tasas.get(r.lista, 0) / 100
+		por_factura[r.factura] += r.venta * tasas.get(r.lista, 0) * factor / 100
 	total = sum(g.values())
 	filas = []
 	for lista, venta in sorted(g.items(), key=lambda x: -x[1]):
 		tasa = tasas.get(lista, 0)
-		filas.append({"lista": lista, "venta": venta, "pct": _pct(venta, total), "tasa": tasa, "comision": venta * tasa / 100})
+		filas.append({"lista": lista, "venta": venta, "pct": _pct(venta, total), "tasa_base": tasa, "tasa": tasa * factor,
+					  "comision": venta * tasa * factor / 100})
+	if siguiente and meta:
+		siguiente["falta"] = max(meta * siguiente["desde"] / 100 - venta_meta, 0)
+		siguiente["comision"] = sum(f["venta"] * f["tasa_base"] * siguiente["pago"] / 10000 for f in filas)
 	causada = sum(f["comision"] for f in filas)
 	# retenida: la parte de la comisión de facturas del mes que hoy están vencidas, en proporción al saldo
 	totales = dict(frappe.db.sql(
@@ -406,4 +440,6 @@ def _comision(mias, cxc, hoy, cfg):
 			retenida += por_factura[c.documento] * min(c.saldo / flt(totales[c.documento]), 1)
 			n_ret += 1
 	return {"mes": str(m_ini), "filas": filas, "venta": total, "causada": causada, "tasa_prom": _pct(causada, total),
-			"retenida": retenida, "facturas_retenidas": n_ret, "a_pagar": causada - retenida, "solo_inventario": bool(solo_inv)}
+			"retenida": retenida, "facturas_retenidas": n_ret, "a_pagar": causada - retenida, "solo_inventario": bool(solo_inv),
+			"meta": meta, "venta_meta": venta_meta, "cumplimiento": cumplimiento, "pago": pago, "siguiente": siguiente,
+			"tramos": [{"desde": flt(t.desde), "pago": flt(t.pago)} for t in sorted(conf.get("comision_tramos") or [], key=lambda t: flt(t.desde))]}

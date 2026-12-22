@@ -30,6 +30,11 @@ lleva comentario). La aprobación queda ligada a las líneas y precios: si el ve
 de nuevo. Una aprobación vale también para la orden y la factura que salen de esa cotización (mismas líneas y
 precios) durante los días de vigencia. Todo queda en el DocType **Autorizacion E360** (historial y auditoría).
 
+## Actualizaciones y caché del navegador
+
+Desde la v0.4.1 los archivos JS y CSS de la app se cargan con `?v=<versión>`, así que cada usuario recibe
+los archivos nuevos en cuanto se actualiza la app, sin tener que limpiar la caché del navegador.
+
 ## Instalación
 
 ```bash

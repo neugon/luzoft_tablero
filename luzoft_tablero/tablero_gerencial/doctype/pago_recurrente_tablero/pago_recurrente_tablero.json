@@ -1,0 +1,78 @@
+{
+ "doctype": "DocType",
+ "name": "Pago Recurrente Tablero",
+ "module": "Tablero Gerencial",
+ "istable": 1,
+ "editable_grid": 1,
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-22 12:00:00.000000",
+ "modified": "2026-12-22 12:00:00.000000",
+ "engine": "InnoDB",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "permissions": [],
+ "field_order": [
+  "concepto",
+  "valor",
+  "frecuencia",
+  "dia",
+  "mes",
+  "tipo",
+  "activo"
+ ],
+ "fields": [
+  {
+   "fieldname": "concepto",
+   "label": "Concepto",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "valor",
+   "label": "Valor",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "frecuencia",
+   "label": "Frecuencia",
+   "fieldtype": "Select",
+   "options": "Mensual\nQuincenal\nSemanal\nAnual",
+   "default": "Mensual",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "dia",
+   "label": "Día",
+   "fieldtype": "Int",
+   "default": "1",
+   "in_list_view": 1,
+   "description": "Día del mes (semanal: 1 = lunes … 7 = domingo)"
+  },
+  {
+   "fieldname": "mes",
+   "label": "Mes (si es anual)",
+   "fieldtype": "Int"
+  },
+  {
+   "fieldname": "tipo",
+   "label": "Tipo",
+   "fieldtype": "Select",
+   "options": "Salida\nEntrada",
+   "default": "Salida",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "activo",
+   "label": "Activo",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  }
+ ]
+}

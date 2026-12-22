@@ -12,6 +12,7 @@ TABLEROS = [
 	("e360-bodega", "Bodega"),
 	("e360-logistica", "Logística"),
 	("e360-compras", "Compras"),
+	("e360-excepciones", "Excepciones"),
 ]
 
 ROLES_E360 = ["Tablero Gerencial", "E360 Gerencia", "E360 Ventas", "E360 Bodega", "E360 Logística", "E360 Compras"]
@@ -53,6 +54,8 @@ def roles_lista(texto):
 def es_gerente_ventas(user=None):
 	"""Ve los datos de todos los vendedores en el tablero de Ventas."""
 	user = user or frappe.session.user
+	if puede("tablero-gerencial", user):
+		return True  # Gerencia ve a todo el equipo en "Dashboard x Vendedor"
 	roles = set(frappe.get_roles(user))
 	cfg = frappe.get_cached_doc("Configuracion Tablero")
 	permitidos = roles_lista(cfg.get("roles_gerentes_ventas")) or {"Sales Manager"}

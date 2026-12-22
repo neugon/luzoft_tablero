@@ -32,7 +32,7 @@ def _sede(cfg, valor):
 
 @frappe.whitelist()
 def get_logistica(vendedor=None, sede=None):
-	P.check(PAGE, "e360-bodega")
+	P.check(PAGE, "e360-bodega", "tablero-gerencial")
 	cfg = _cfg()
 	cola = cola_despachos(cfg)
 	if vendedor:
@@ -46,6 +46,13 @@ def get_logistica(vendedor=None, sede=None):
 	cont = defaultdict(int)
 	for c in cola:
 		cont[c["estado"]] += 1
+		cont["guia"] += 1 if c["falta_guia"] else 0
+	hay_dian = frappe.db.has_column("Sales Invoice", "custom_estado_dian")
+	pend_dian = frappe.db.sql(
+		"""select count(*) from `tabSales Invoice` where docstatus = 1 and company = %s and posting_date >= %s
+		and ifnull(custom_estado_dian, '') not in ('Autorizada', 'Autorizada en pruebas')""",
+		(cfg.company, add_days(nowdate(), -60)))[0][0] if hay_dian else 0
+	fc_borrador = frappe.db.count("Sales Invoice", {"docstatus": 0, "company": cfg.company, "is_return": 0})
 	atrasadas = len([c for c in cola if c["estado"] == "preparar" and c["horas"] >= cfg.horas_serializar])
 	viejos = [t for t in traslados if t["dias"] > cfg.dias_traslado]
 	return {
@@ -54,10 +61,14 @@ def get_logistica(vendedor=None, sede=None):
 		"tiles": {
 			"sin_pago": cont["pago"], "preparar": cont["preparar"], "preparar_atrasadas": atrasadas,
 			"despachar": cont["despachar"], "traslados_viejos": len(viejos), "traslados": len(traslados),
-			"traslados_valor": sum(t["valor"] for t in traslados), "por_llegar": len(por_llegar),
+			"traslados_valor": sum(t["valor"] for t in traslados), "por_llegar": len(por_llegar), "por_llegar_valor": sum(x["valor"] for x in por_llegar),
+			"pend_dian": cint(pend_dian), "fc_borrador": cint(fc_borrador), "hay_dian": hay_dian,
+			"falta_guia_cola": cont["guia"], "dian": cont["dian"],
 			"por_facturar": len(por_facturar), "sin_guia": len(sin_guia),
 		},
 		"cola": cola,
+		"rotulos": rotulos_por_gestionar(cfg, cola),
+		"formato_rotulo": _formato_rotulo(),
 		"vendedores": sorted({c["vendedor"] for c in cola if c["vendedor"]}),
 		"sedes": sorted({s for c in cola for s in (c["origen"], c["destino"]) if s}),
 		"traslados": traslados,
@@ -73,6 +84,13 @@ def get_logistica(vendedor=None, sede=None):
 		"top_movidos": top_movidos(cfg),
 		"mapa_bodegas": mapa_bodegas(cfg),
 	}
+
+
+def _formato_rotulo():
+	f = frappe.db.get_single_value("Configuracion Tablero", "formato_rotulo")
+	if not f and frappe.db.exists("Print Format", "Rótulo de Despacho Personalizado"):
+		f = "Rótulo de Despacho Personalizado"
+	return f or ""
 
 
 def mapa_bodegas(cfg):
@@ -106,79 +124,199 @@ def _serial_count(rows):
 	return rows
 
 
+DIAN_OK = ("Autorizada", "Autorizada en pruebas")
+
+
+def _ciudades(names):
+	names = [n for n in set(names) if n]
+	if not names:
+		return {}
+	return dict(frappe.db.sql("select name, city from `tabAddress` where name in %s", (names,)))
+
+
+def _dn_borradores(cfg, so_names, si_names):
+	"""Notas de entrega en borrador ligadas a órdenes o facturas, con sus seriales."""
+	if not so_names and not si_names:
+		return []
+	rows = frappe.db.sql(
+		"""select dni.against_sales_order as so, dni.against_sales_invoice as si, dni.parent as dn, dni.item_code, dni.stock_qty,
+			dni.serial_no, dni.serial_and_batch_bundle, it.has_serial_no, dn.transporter_name, dn.lr_no, dn.creation as dn_creation,
+			dn.set_target_warehouse, dn.set_warehouse, dn.e360_rotulo_impreso as rotulo
+		from `tabDelivery Note Item` dni join `tabDelivery Note` dn on dn.name = dni.parent
+		join `tabItem` it on it.name = dni.item_code
+		where dn.docstatus = 0 and dn.is_return = 0 and dn.company = %(c)s
+			and (dni.against_sales_order in %(so)s or dni.against_sales_invoice in %(si)s)""",
+		{"c": cfg.company, "so": so_names or ["-"], "si": si_names or ["-"]}, as_dict=True)
+	return _serial_count(rows)
+
+
 def cola_despachos(cfg):
-	"""Órdenes de venta pendientes de despacho con su siguiente paso."""
+	"""Cola de despacho: facturas pendientes de entregar (y órdenes de venta aún sin facturar), con su siguiente paso.
+	Una factura entregada por transportadora sin guía queda marcada "falta guía"; una entregada cuya factura no está
+	autorizada por la DIAN queda en gris ("esperando DIAN")."""
+	hay_dian = frappe.db.has_column("Sales Invoice", "custom_estado_dian")
+	sis = frappe.db.sql(
+		f"""select si.name, si.customer, si.customer_name, si.posting_date, si.creation, si.due_date, si.outstanding_amount,
+			si.rounded_total, si.grand_total, si.set_warehouse, si.owner, ifnull(si.shipping_address_name, si.customer_address) as dir,
+			{"si.custom_estado_dian" if hay_dian else "''"} as dian,
+			(select st.sales_person from `tabSales Team` st where st.parent = si.name and st.parenttype = 'Sales Invoice'
+				order by st.allocated_percentage desc limit 1) as vendedor
+		from `tabSales Invoice` si
+		where si.docstatus = 1 and si.is_return = 0 and si.update_stock = 0 and si.company = %(c)s
+			and si.posting_date >= %(d)s""", {"c": cfg.company, "d": add_days(nowdate(), -120)}, as_dict=True)
+	si_items = defaultdict(list)
+	if sis:
+		for i in frappe.db.sql(
+			"""select sii.parent, sii.item_code, sii.stock_qty, sii.delivered_qty * sii.conversion_factor as entregado, sii.warehouse,
+				sii.sales_order, it.has_serial_no
+			from `tabSales Invoice Item` sii join `tabItem` it on it.name = sii.item_code and it.is_stock_item = 1
+			where sii.parent in %s""", ([x.name for x in sis],), as_dict=True):
+			si_items[i.parent].append(i)
 	sos = frappe.db.sql(
-		f"""select so.name, so.customer, so.customer_name, so.transaction_date, so.creation, so.delivery_date,
-			so.rounded_total, so.grand_total, so.base_net_total, so.advance_paid, so.per_delivered, so.set_warehouse,
-			so.payment_terms_template,
+		"""select so.name, so.customer, so.customer_name, so.transaction_date as posting_date, so.creation, so.base_net_total,
+			so.rounded_total, so.grand_total, so.advance_paid, so.set_warehouse, so.owner,
+			ifnull(so.shipping_address_name, so.customer_address) as dir, '' as dian,
 			(select st.sales_person from `tabSales Team` st where st.parent = so.name and st.parenttype = 'Sales Order'
 				order by st.allocated_percentage desc limit 1) as vendedor,
 			(select max(ps.due_date) from `tabPayment Schedule` ps where ps.parent = so.name and ps.parenttype = 'Sales Order') as vence
 		from `tabSales Order` so
 		where so.docstatus = 1 and so.company = %(c)s and so.status not in ('Closed', 'On Hold', 'Completed')
-			and so.per_delivered < 99.99""",
-		{"c": cfg.company}, as_dict=True)
-	if not sos:
-		return []
-	names = [s.name for s in sos]
-	items = frappe.db.sql(
-		"""select soi.parent, soi.name, soi.item_code, soi.stock_qty, soi.delivered_qty * soi.conversion_factor as entregado,
-			soi.warehouse, it.has_serial_no
-		from `tabSales Order Item` soi join `tabItem` it on it.name = soi.item_code
-		where soi.parent in %s""", (names,), as_dict=True)
-	por_so = defaultdict(list)
-	for i in items:
-		por_so[i.parent].append(i)
-	dn_rows = frappe.db.sql(
-		"""select dni.against_sales_order as so, dni.parent as dn, dni.item_code, dni.stock_qty, dni.serial_no,
-			dni.serial_and_batch_bundle, it.has_serial_no, dn.transporter_name, dn.lr_no, dn.creation as dn_creation,
-			dn.set_target_warehouse, dn.set_warehouse
-		from `tabDelivery Note Item` dni join `tabDelivery Note` dn on dn.name = dni.parent
-		join `tabItem` it on it.name = dni.item_code
-		where dn.docstatus = 0 and dn.is_return = 0 and dni.against_sales_order in %s""", (names,), as_dict=True)
-	dn_rows = _serial_count(dn_rows)
-	borr = defaultdict(list)
-	for r in dn_rows:
-		borr[r.so].append(r)
+			and so.per_delivered < 99.99 and ifnull(so.per_billed, 0) = 0""", {"c": cfg.company}, as_dict=True)
+	so_items = defaultdict(list)
+	if sos:
+		for i in frappe.db.sql(
+			"""select soi.parent, soi.item_code, soi.stock_qty, soi.delivered_qty * soi.conversion_factor as entregado, soi.warehouse,
+				it.has_serial_no
+			from `tabSales Order Item` soi join `tabItem` it on it.name = soi.item_code and it.is_stock_item = 1
+			where soi.parent in %s""", ([x.name for x in sos],), as_dict=True):
+			so_items[i.parent].append(i)
+	# notas de entrega en borrador de cada documento (una factura también "ve" las de sus órdenes)
+	si_sos = {k: {i.sales_order for i in v if i.sales_order} for k, v in si_items.items()}
+	borr = _dn_borradores(cfg, [x.name for x in sos] + [o for v in si_sos.values() for o in v], [x.name for x in sis])
+	por_so, por_si = defaultdict(list), defaultdict(list)
+	for r in borr:
+		if r.si:
+			por_si[r.si].append(r)
+		elif r.so:
+			por_so[r.so].append(r)
+	# guías: última nota enviada de cada factura (para "falta guía" y DIAN)
+	enviadas = {}
+	if sis:
+		for r in frappe.db.sql(
+			"""select dni.against_sales_invoice as si, dn.name, dn.transporter_name, dn.lr_no, dn.e360_rotulo_impreso as rotulo
+			from `tabDelivery Note Item` dni join `tabDelivery Note` dn on dn.name = dni.parent
+			where dn.docstatus = 1 and dn.is_return = 0 and dni.against_sales_invoice in %s order by dn.creation""",
+			([x.name for x in sis],), as_dict=True):
+			enviadas[r.si] = r
+	ciudad = _ciudades([x.dir for x in sis] + [x.dir for x in sos])
 	ahora = now_datetime()
 	cola = []
-	for s in sos:
-		lineas = por_so[s.name]
+
+	def fila(doc, dt, lineas, b, pagado, total):
 		pend = sum(max(flt(i.stock_qty) - flt(i.entregado), 0) for i in lineas)
-		if pend <= 0:
-			continue
 		refs = len({i.item_code for i in lineas})
 		ser_req = sum(max(flt(i.stock_qty) - flt(i.entregado), 0) for i in lineas if i.has_serial_no)
-		b = borr.get(s.name, [])
 		ser_ok = sum(min(r.seriales, flt(r.stock_qty)) for r in b if r.has_serial_no)
-		total = flt(s.rounded_total) or flt(s.grand_total)
-		credito = bool(s.vence and getdate(s.vence) > getdate(s.transaction_date))
-		pagado = credito or flt(s.advance_paid) >= total - 1
-		if not pagado:
+		env = enviadas.get(doc.name) if dt == "Sales Invoice" else None
+		if pend <= 0:
+			if dt == "Sales Invoice" and doc.dian is not None and frappe.db.has_column("Sales Invoice", "custom_estado_dian") \
+					and (doc.dian or "") not in DIAN_OK and env:
+				estado, paso = "dian", "Esperando DIAN"
+			else:
+				return None
+		elif not pagado:
 			estado, paso = "pago", "Confirmar pago"
 		elif not b:
-			estado, paso = "preparar", "Preparar (crear nota de entrega)"
+			estado, paso = "preparar", "Separar mercancía"
 		elif ser_req and ser_ok < ser_req:
 			estado, paso = "preparar", f"Serializar · {int(ser_ok)}/{int(ser_req)}"
 		else:
 			estado, paso = "despachar", "Despachar"
-		horas = time_diff_in_hours(ahora, get_datetime(s.creation))
-		origen = _sede(cfg, s.set_warehouse or (lineas[0].warehouse if lineas else ""))
-		destino = _sede(cfg, b[0].set_target_warehouse) if b and b[0].set_target_warehouse else ""
+		horas = time_diff_in_hours(ahora, get_datetime(doc.creation))
+		dn = b[0] if b else env
+		transporte = (dn.transporter_name if dn else "") or ""
 		cola.append({
-			"so": s.name, "dn": b[0].dn if b else None, "cliente": s.customer_name, "customer": s.customer,
-			"vendedor": s.vendedor or "", "estado": estado, "paso": paso,
-			"atrasada": estado == "preparar" and horas >= 24,
-			"und": pend, "refs": refs, "ser_req": ser_req, "ser_ok": ser_ok,
-			"transporte": (b[0].transporter_name if b else "") or "",
-			"credito": credito, "total": total, "pagado": flt(s.advance_paid),
-			"creado": str(s.creation)[:16], "horas": round(horas, 1), "dias": int(horas // 24),
-			"origen": origen, "destino": destino,
+			"doctype": dt, "doc": doc.name, "so": doc.name if dt == "Sales Order" else None, "dn": dn.name if env and not b else (b[0].dn if b else None),
+			"dn_borrador": bool(b), "cliente": doc.customer_name, "customer": doc.customer, "vendedor": doc.vendedor or "",
+			"estado": estado, "paso": paso, "atrasada": estado == "preparar" and horas >= 24,
+			"und": pend, "refs": refs, "ser_req": ser_req, "ser_ok": ser_ok, "ser_falta": max(ser_req - ser_ok, 0),
+			"transporte": transporte, "falta_guia": bool(transporte) and not (dn and dn.lr_no),
+			"rotulo": bool(dn and dn.rotulo), "ciudad": ciudad.get(doc.dir) or "",
+			"credito": pagado and not (dt == "Sales Invoice" and flt(doc.outstanding_amount) <= 0), "total": total,
+			"creado": str(doc.creation)[:16], "horas": round(horas, 1), "dias": int(horas // 24),
+			"origen": _sede(cfg, doc.set_warehouse or (lineas[0].warehouse if lineas else "")),
+			"destino": _sede(cfg, b[0].set_target_warehouse) if b and b[0].set_target_warehouse else "",
+			"dian": doc.dian or "", "usuario": doc.owner,
 		})
-	orden = {"pago": 0, "preparar": 1, "despachar": 2}
+
+	for x in sis:
+		lineas = si_items.get(x.name, [])
+		if not lineas:
+			continue
+		b = por_si.get(x.name, []) + [r for o in si_sos.get(x.name, ()) for r in por_so.get(o, [])]
+		contado = not x.due_date or getdate(x.due_date) <= getdate(x.posting_date)
+		total = flt(x.rounded_total) or flt(x.grand_total)
+		fila(x, "Sales Invoice", lineas, b, not contado or flt(x.outstanding_amount) <= 1, total)
+	for x in sos:
+		lineas = so_items.get(x.name, [])
+		if not lineas:
+			continue
+		total = flt(x.rounded_total) or flt(x.grand_total)
+		credito = bool(x.vence and getdate(x.vence) > getdate(x.posting_date))
+		fila(x, "Sales Order", lineas, por_so.get(x.name, []), credito or flt(x.advance_paid) >= total - 1, total)
+	orden = {"pago": 0, "preparar": 1, "despachar": 2, "dian": 3}
 	cola.sort(key=lambda c: (orden[c["estado"]], -c["horas"]))
 	return cola
+
+
+def rotulos_por_gestionar(cfg, cola):
+	"""Notas de entrega listas (borrador completo o enviadas hoy/ayer) cuyo rótulo no se ha impreso."""
+	out = []
+	for c in cola:
+		if c["dn"] and not c["rotulo"] and c["estado"] in ("despachar", "dian"):
+			out.append({"dn": c["dn"], "doc": c["doc"], "cliente": c["cliente"], "ciudad": c["ciudad"],
+						"transporte": c["transporte"] or "Mensajero", "usuario": c["usuario"], "min": int(c["horas"] * 60)})
+	for r in frappe.db.sql(
+		"""select dn.name, dn.customer_name, dn.transporter_name, dn.owner, dn.creation,
+			(select a.city from `tabAddress` a where a.name = ifnull(dn.shipping_address_name, dn.customer_address)) as ciudad,
+			(select max(dni.against_sales_invoice) from `tabDelivery Note Item` dni where dni.parent = dn.name) as si
+		from `tabDelivery Note` dn
+		where dn.docstatus = 1 and dn.is_return = 0 and dn.company = %(c)s and dn.posting_date >= %(d)s
+			and dn.e360_rotulo_impreso is null""", {"c": cfg.company, "d": add_days(nowdate(), -1)}, as_dict=True):
+		if any(o["dn"] == r.name for o in out):
+			continue
+		out.append({"dn": r.name, "doc": r.si or r.name, "cliente": r.customer_name, "ciudad": r.ciudad or "",
+					"transporte": r.transporter_name or "Mensajero", "usuario": r.owner,
+					"min": int(time_diff_in_hours(now_datetime(), get_datetime(r.creation)) * 60)})
+	return sorted(out, key=lambda x: -x["min"])[:20]
+
+
+@frappe.whitelist()
+def marcar_rotulo(dn):
+	"""El rótulo se imprimió: sale de la cola de rótulos."""
+	P.check(PAGE, "e360-bodega", "tablero-gerencial")
+	doc = frappe.get_doc("Delivery Note", dn)
+	doc.check_permission("read")
+	doc.db_set("e360_rotulo_impreso", now_datetime(), update_modified=False)
+	return True
+
+
+@frappe.whitelist()
+def poner_guia(dn, guia):
+	"""Registra el número de guía de la transportadora en una nota de entrega (también ya enviada)."""
+	P.check(PAGE, "e360-bodega", "tablero-gerencial")
+	guia = (guia or "").strip()
+	if not guia:
+		frappe.throw("Escribe el número de guía.")
+	doc = frappe.get_doc("Delivery Note", dn)
+	doc.check_permission("write")
+	if doc.docstatus == 2:
+		frappe.throw("La nota de entrega está cancelada.")
+	doc.db_set("lr_no", guia)
+	if not doc.lr_date:
+		doc.db_set("lr_date", nowdate())
+	doc.add_comment("Info", f"Número de guía registrado desde Executive 360: {guia}")
+	return guia
 
 
 # ---------------------------------------------------------------- otras listas
@@ -213,20 +351,31 @@ def compras_por_llegar(cfg):
 		where po.docstatus = 1 and po.company = %(c)s and po.status in ('To Receive and Bill', 'To Receive')
 		order by po.schedule_date""", {"c": cfg.company}, as_dict=True)
 	hoy = getdate(nowdate())
+	arts = defaultdict(list)
+	if rows:
+		for a in frappe.db.sql("""select parent, item_code from `tabPurchase Order Item` where parent in %s
+			and received_qty < qty order by idx""", ([r.name for r in rows],), as_dict=True):
+			arts[a.parent].append(a.item_code)
 	return [{"name": r.name, "proveedor": r.supplier_name, "fecha": str(r.transaction_date), "llega": str(r.schedule_date) if r.schedule_date else None,
 			 "atraso": date_diff(hoy, r.schedule_date) if r.schedule_date else 0, "valor": flt(r.base_net_total),
-			 "recibido": flt(r.per_received), "pend": flt(r.pend)} for r in rows]
+			 "recibido": flt(r.per_received), "pend": flt(r.pend), "dias": date_diff(hoy, r.transaction_date),
+			 "items": arts.get(r.name, [])[:2], "mas": max(len(arts.get(r.name, [])) - 2, 0)} for r in rows]
 
 
 def notas_sin_guia(cfg, dias=30):
 	rows = frappe.db.sql(
-		"""select name, customer_name, posting_date, transporter_name, base_net_total from `tabDelivery Note`
+		"""select name, customer_name, posting_date, transporter_name, base_net_total, creation,
+			(select a.city from `tabAddress` a where a.name = ifnull(shipping_address_name, customer_address)) as ciudad,
+			(select a.state from `tabAddress` a where a.name = ifnull(shipping_address_name, customer_address)) as depto,
+			(select max(dni.against_sales_invoice) from `tabDelivery Note Item` dni where dni.parent = `tabDelivery Note`.name) as si
+		from `tabDelivery Note`
 		where docstatus = 1 and is_return = 0 and company = %(c)s and posting_date >= %(d)s
 			and ifnull(transporter, '') != '' and ifnull(lr_no, '') = ''
 		order by posting_date""", {"c": cfg.company, "d": add_days(nowdate(), -dias)}, as_dict=True)
 	hoy = getdate(nowdate())
-	return [{"name": r.name, "cliente": r.customer_name, "fecha": str(r.posting_date), "transporte": r.transporter_name,
-			 "valor": flt(r.base_net_total), "dias": date_diff(hoy, r.posting_date)} for r in rows]
+	return [{"name": r.name, "doc": r.si or r.name, "cliente": r.customer_name, "fecha": str(r.posting_date), "transporte": r.transporter_name,
+			 "ciudad": ", ".join(x for x in (r.ciudad, r.depto) if x), "valor": flt(r.base_net_total), "dias": date_diff(hoy, r.posting_date),
+			 "horas": round(time_diff_in_hours(now_datetime(), get_datetime(r.creation)), 1)} for r in rows]
 
 
 def notas_por_facturar(cfg):
@@ -308,6 +457,7 @@ def rendimiento_hoy(cfg):
 		"despachadas": cuenta("Delivery Note", "and is_return = 0"),
 		"devoluciones": cuenta("Delivery Note", "and is_return = 1"),
 		"recepciones": {k: cuenta("Purchase Receipt")[k] + cuenta("Purchase Invoice", "and update_stock = 1")[k] for k in ("total", "tuyos")},
+		"fcs": cuenta("Purchase Invoice"),
 		"seriales": {"total": cint(seriales[0]), "tuyos": cint(seriales[1])},
 	}
 

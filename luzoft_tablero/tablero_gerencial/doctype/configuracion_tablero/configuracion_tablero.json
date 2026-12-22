@@ -24,11 +24,13 @@
   "sec_comision",
   "comision_tasas",
   "comision_solo_inventario",
+  "comision_tramos",
   "sec_logistica",
   "dias_traslado_alerta",
   "horas_serializar_alerta",
   "col_log",
   "sla_despacho_horas",
+  "formato_rotulo",
   "sec_compras",
   "compras_meses_cobertura",
   "compras_lead_time",
@@ -44,6 +46,20 @@
   "aut_tolerancia_lista",
   "aut_vigencia",
   "aut_pisos",
+  "sec_sucursales",
+  "sucursales",
+  "sec_flujo",
+  "caja_minima",
+  "flujo_recurrentes",
+  "sec_excepciones",
+  "exc_tolerancia_compra",
+  "exc_dias_historia",
+  "exc_margen_factura",
+  "col_exc",
+  "exc_tolerancia_lista",
+  "exc_excluir",
+  "sec_menu",
+  "crm_url",
   "sec_tema",
   "css_global"
  ],
@@ -116,6 +132,13 @@
    "default": "1"
   },
   {
+   "fieldname": "comision_tramos",
+   "label": "Comisión según el cumplimiento de la meta",
+   "fieldtype": "Table",
+   "options": "Tramo Comision Meta",
+   "description": "Qué parte de la tasa se paga según cuánto lleva el vendedor de su meta del mes. Ejemplo: desde 0 % se paga 0 %; desde 80 % se paga 50 %; desde 100 % se paga 100 %. Vacío = siempre se paga la tasa completa. Sin meta cargada para el vendedor = tasa completa."
+  },
+  {
    "fieldname": "sec_logistica",
    "label": "Logística",
    "fieldtype": "Section Break"
@@ -141,6 +164,13 @@
    "label": "Meta de despacho (horas desde la orden)",
    "fieldtype": "Int",
    "default": "24"
+  },
+  {
+   "fieldname": "formato_rotulo",
+   "label": "Formato de impresión del rótulo",
+   "fieldtype": "Link",
+   "options": "Print Format",
+   "description": "Formato de la nota de entrega que se imprime como rótulo desde Logística. Vacío = 'Rótulo de Despacho Personalizado' si existe, si no el formato estándar."
   },
   {
    "fieldname": "sec_compras",
@@ -233,6 +263,88 @@
    "label": "Piso sobre el costo por categoría de cliente",
    "fieldtype": "Table",
    "options": "Piso Categoria Cliente"
+  },
+  {
+   "fieldname": "sec_sucursales",
+   "label": "Comparativo de sucursales",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "sucursales",
+   "label": "Sucursales a comparar",
+   "fieldtype": "Table",
+   "options": "Sucursal Tablero",
+   "description": "Cada fila es una sucursal (por empresa, por sede o por las dos). Vacío = se comparan automáticamente las empresas o, si hay una sola, las sedes con ventas."
+  },
+  {
+   "fieldname": "sec_flujo",
+   "label": "Flujo de caja proyectado",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "caja_minima",
+   "label": "Mínimo de caja deseado",
+   "fieldtype": "Currency",
+   "description": "El flujo avisa si el saldo proyectado baja de este valor."
+  },
+  {
+   "fieldname": "flujo_recurrentes",
+   "label": "Pagos recurrentes (arriendos, cuotas, impuestos…)",
+   "fieldtype": "Table",
+   "options": "Pago Recurrente Tablero",
+   "description": "La nómina ya se incluye sola desde los recibos de nómina. También se editan desde la pantalla de Flujo de Caja."
+  },
+  {
+   "fieldname": "sec_excepciones",
+   "label": "Centro de Excepciones",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "exc_tolerancia_compra",
+   "label": "Avisar compras más caras desde (%)",
+   "fieldtype": "Percent",
+   "default": "3",
+   "description": "Diferencia contra la mejor compra, el costo de costumbre o la lista del proveedor."
+  },
+  {
+   "fieldname": "exc_dias_historia",
+   "label": "Días de historia de compras a comparar",
+   "fieldtype": "Int",
+   "default": "180"
+  },
+  {
+   "fieldname": "exc_margen_factura",
+   "label": "Avisar facturas con ganancia menor a (%)",
+   "fieldtype": "Percent",
+   "default": "10"
+  },
+  {
+   "fieldname": "col_exc",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "exc_tolerancia_lista",
+   "label": "Avisar ventas por debajo de la lista desde (%)",
+   "fieldtype": "Percent",
+   "default": "2"
+  },
+  {
+   "fieldname": "exc_excluir",
+   "label": "Canales o clientes que no entran",
+   "fieldtype": "Small Text",
+   "description": "Uno por línea. Se compara con el canal de venta de la factura y con el cliente (ej.: MercadoLibre). Las ventas con autorización de Gerencia aprobada tampoco entran."
+  },
+  {
+   "fieldname": "sec_menu",
+   "fieldtype": "Section Break",
+   "label": "Menú de Gerencia"
+  },
+  {
+   "fieldname": "crm_url",
+   "fieldtype": "Data",
+   "label": "Enlace del CRM",
+   "description": "A dónde lleva el botón CRM de la barra de Gerencia (por ejemplo el Kommo de la empresa). Vacío: abre el CRM de ERPNext."
   },
   {
    "fieldname": "sec_tema",

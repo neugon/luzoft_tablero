@@ -6,8 +6,11 @@ app_email = "victor@xcalala.com"
 app_license = "mit"
 required_apps = ["erpnext"]
 
-app_include_js = ["/assets/luzoft_tablero/js/tema.js", "/assets/luzoft_tablero/js/e360.js", "/assets/luzoft_tablero/js/e360_aut.js"]
-app_include_css = ["/assets/luzoft_tablero/css/e360.css"]
+from luzoft_tablero import __version__ as _v
+
+# ?v= obliga al navegador a bajar los archivos nuevos en cada versión (si no, sigue usando su copia vieja)
+app_include_js = [f"/assets/luzoft_tablero/js/{f}?v={_v}" for f in ("tema.js", "e360.js", "e360_aut.js", "e360_logistica.js", "e360_ventas.js", "e360_sucursales.js", "e360_capital.js", "e360_flujo.js", "e360_excepciones.js", "e360_compras.js", "e360_menu.js")]
+app_include_css = [f"/assets/luzoft_tablero/css/e360.css?v={_v}"]
 
 boot_session = "luzoft_tablero.boot.boot_session"
 
@@ -28,3 +31,6 @@ doc_events = {
 	dt: {"before_submit": "luzoft_tablero.aprobaciones.validar_envio"}
 	for dt in ("Quotation", "Sales Order", "Sales Invoice")
 }
+
+# Centro de Excepciones: detecta compras y ventas fuera de lo normal cada 15 minutos
+scheduler_events = {"cron": {"*/15 * * * *": ["luzoft_tablero.api_excepciones.detectar_programado"]}}

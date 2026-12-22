@@ -14,6 +14,7 @@ window.E360_TABLEROS = [
 	{ page: "e360-bodega", titulo: "Bodega", icon: "package", desc: "Despachos, seriales, bodegas y stock crítico", color: "#f59e0b" },
 	{ page: "e360-logistica", titulo: "Logística", icon: "truck", desc: "Traslados, remisiones y envíos", color: "#a855f7" },
 	{ page: "e360-compras", titulo: "Compras", icon: "shopping-cart", desc: "Qué pedir hoy, a quién y cuánto", color: "#ef4444" },
+	{ page: "e360-excepciones", titulo: "Excepciones", icon: "eye", desc: "Compras y ventas fuera de lo normal: explicar y aprobar", color: "#64748b" },
 ];
 
 window.E360Base = class E360Base {

@@ -1,0 +1,70 @@
+{
+ "doctype": "DocType",
+ "name": "Sucursal Tablero",
+ "module": "Tablero Gerencial",
+ "istable": 1,
+ "editable_grid": 1,
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-22 12:00:00.000000",
+ "modified": "2026-12-22 12:00:00.000000",
+ "engine": "InnoDB",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "permissions": [],
+ "field_order": [
+  "codigo",
+  "nombre",
+  "color",
+  "empresa",
+  "sede",
+  "bodega"
+ ],
+ "fields": [
+  {
+   "fieldname": "codigo",
+   "label": "Código corto",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "reqd": 1,
+   "description": "Ej. MED, CALI"
+  },
+  {
+   "fieldname": "nombre",
+   "label": "Nombre",
+   "fieldtype": "Data",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "color",
+   "label": "Color",
+   "fieldtype": "Color",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "empresa",
+   "label": "Empresa",
+   "fieldtype": "Link",
+   "options": "Company",
+   "in_list_view": 1,
+   "description": "Vacío = la empresa del tablero"
+  },
+  {
+   "fieldname": "sede",
+   "label": "Sede (centro de costo o sucursal)",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "description": "El valor de sede tal como aparece en el filtro de sedes del Tablero Gerencial. Vacío = toda la empresa."
+  },
+  {
+   "fieldname": "bodega",
+   "label": "Bodega o grupo de bodegas",
+   "fieldtype": "Link",
+   "options": "Warehouse",
+   "in_list_view": 1,
+   "description": "Para el valor de inventario y la rotación. Vacío = todas las bodegas de la empresa (solo si la sucursal es una empresa completa)."
+  }
+ ]
+}
