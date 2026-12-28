@@ -1,13 +1,35 @@
 // Executive 360 · Gerencia — Luzoft
+// La página es un "shell": barra lateral con grupos (Principal, …) y pestañas; cada opción monta su tablero.
 // Todo número con la clase .tg-drill abre el reporte "Tablero Detalle" con los filtros que lo explican.
 
 frappe.pages["tablero-gerencial"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({ parent: wrapper, title: "Tablero Gerencial", single_column: true });
-	wrapper.tablero = new TableroGerencial(page, wrapper);
+	wrapper.shell = new E360Shell(page, wrapper, {
+		ruta: "tablero-gerencial", titulo: "Tablero Gerencial", tab_dashboard: "Dashboard Gerencial", menu: E360_MENU_GERENCIA(),
+	});
 };
 frappe.pages["tablero-gerencial"].on_page_show = function (wrapper) {
-	if (wrapper.tablero && wrapper.tablero.data) wrapper.tablero.cargar(true);
+	if (wrapper.shell) wrapper.shell.mostrar(frappe.get_route()[1] || "dashboard", true);
 };
+
+const E360_PRINCIPAL = [
+	{
+		grupo: "principal", titulo: "Principal", icon: "layout-dashboard", color: "#3b82f6",
+		items: [
+			{ key: "dashboard", titulo: "Dashboard", icon: "layout-dashboard", crear: (pg, w) => new TableroGerencial(pg, w) },
+			{ key: "vendedor", titulo: "Dashboard x Vendedor", icon: "user", crear: (pg) => { const v = new E360Ventas(pg); v.embebido = true; return v; } },
+			{ key: "logistica", titulo: "Dashboard Logística", icon: "truck", crear: (pg) => new E360Logistica(pg, "tablero-gerencial/logistica") },
+			{ key: "sucursales", titulo: "Comparativo Sucursales", icon: "git-compare", crear: (pg) => new E360Sucursales(pg) },
+			{ key: "capital", titulo: "Capital de Trabajo", icon: "piggy-bank", crear: (pg) => new E360Capital(pg) },
+			{ key: "flujo", titulo: "Flujo de Caja", icon: "chart-line", crear: (pg) => new E360Flujo(pg) },
+			{ key: "excepciones", titulo: "Centro de Excepciones", icon: "shield-alert", crear: (pg) => new E360Excepciones(pg) },
+		],
+	},
+];
+
+// Principal + el resto de grupos (public/js/e360_menu.js). El shell (public/js/e360_shell.js) quita lo que
+// el usuario no puede leer.
+const E360_MENU_GERENCIA = () => E360_PRINCIPAL.concat(window.E360_MENU_EXTRA || []);
 
 class TableroGerencial extends E360Base {
 	constructor(page, wrapper) {

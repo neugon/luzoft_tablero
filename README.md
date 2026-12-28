@@ -12,6 +12,23 @@ los documentos que la forman, usando las mismas consultas del tablero, así que 
 | Bodega | `/app/e360-bodega` | Igual que Logística (como en NexControl), con el aviso "No despachar sin pago" y el mapa de bodegas |
 | Compras | `/app/e360-compras` | Centro de Compras: qué pedir hoy, a quién y cuánto; arma órdenes de compra en borrador |
 
+## Navegación (v0.17)
+
+Cada tablero tiene una **barra lateral con grupos** (Principal, Comercial, Compras, Inventario, Cartera,
+Contabilidad, Centros de Costo, Cierre, Maestros, Herramientas, CRM, Sistema). Al tocar un grupo se abre su
+lista de opciones:
+
+- **Tableros propios** (Dashboard, Dashboard x Vendedor, Logística, Sucursales, Capital, Flujo, Excepciones)
+  se abren como pestañas dentro del mismo tablero.
+- **Todo lo demás abre la pantalla nativa de ERPNext**: listas (Cotizaciones, Facturas, Órdenes de Compra…),
+  reportes estándar (Sales Analytics, Gross Profit por vendedor o cliente, Stock Ageing, Budget Variance,
+  Financial Ratios…) y formularios (Conciliación bancaria, Mi Empresa). La app no crea doctypes ni reportes
+  para lo que ERPNext ya tiene; "Atrás" regresa al tablero.
+- Las opciones marcadas **Pronto** son las que ERPNext no trae (por ejemplo Integridad DIAN o Stock
+  Negativo); muestran qué van a hacer.
+- Cada perfil ve su propio menú: Gerencia el completo, Logística y Bodega el de su equipo, Compras el del
+  analista de compras. Lo que el usuario no puede leer no aparece.
+
 ## Aprobaciones de Gerencia
 
 Botón **Aprobaciones** en el Tablero Gerencial (con contador de pendientes). Se enciende en

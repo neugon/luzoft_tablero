@@ -5,7 +5,7 @@
  "doctype": "Page",
  "icon": "shopping-cart",
  "idx": 0,
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-23 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Tablero Gerencial",
  "name": "e360-compras",
@@ -23,6 +23,12 @@
   },
   {
    "role": "E360 Compras"
+  },
+  {
+   "role": "E360 Logística"
+  },
+  {
+   "role": "E360 Bodega"
   }
  ],
  "script": null,

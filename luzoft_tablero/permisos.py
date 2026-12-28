@@ -12,6 +12,7 @@ TABLEROS = [
 	("e360-bodega", "Bodega"),
 	("e360-logistica", "Logística"),
 	("e360-compras", "Compras"),
+	("e360-excepciones", "Excepciones"),
 ]
 
 ROLES_E360 = ["Tablero Gerencial", "E360 Gerencia", "E360 Ventas", "E360 Bodega", "E360 Logística", "E360 Compras"]

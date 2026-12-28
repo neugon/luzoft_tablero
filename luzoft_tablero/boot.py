@@ -14,3 +14,14 @@ def boot_session(bootinfo):
 	from luzoft_tablero import __version__
 
 	bootinfo.e360_version = __version__
+	try:
+		bootinfo.e360_crm_url = frappe.db.get_single_value("Configuracion Tablero", "crm_url") or ""
+	except Exception:
+		bootinfo.e360_crm_url = ""
+	try:
+		from luzoft_tablero import permisos
+
+		# el menú del shell oculta las opciones de tableros que el usuario no puede abrir (p. ej. Centro de Compras)
+		bootinfo.e360_tableros = permisos.tableros_permitidos()
+	except Exception:
+		bootinfo.e360_tableros = None

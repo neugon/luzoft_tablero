@@ -32,7 +32,8 @@ def _sede(cfg, valor):
 
 @frappe.whitelist()
 def get_logistica(vendedor=None, sede=None):
-	P.check(PAGE, "e360-bodega", "tablero-gerencial")
+	# Compras también ve el Dashboard Logística (solo lectura), como el perfil de compras de NexControl
+	P.check(PAGE, "e360-bodega", "tablero-gerencial", "e360-compras")
 	cfg = _cfg()
 	cola = cola_despachos(cfg)
 	if vendedor:
