@@ -55,7 +55,9 @@ def get_logistica(vendedor=None, sede=None):
 	fc_borrador = frappe.db.count("Sales Invoice", {"docstatus": 0, "company": cfg.company, "is_return": 0})
 	atrasadas = len([c for c in cola if c["estado"] == "preparar" and c["horas"] >= cfg.horas_serializar])
 	viejos = [t for t in traslados if t["dias"] > cfg.dias_traslado]
-	return {
+	recepciones = recepciones_por_serializar(cfg)
+	devoluciones = devoluciones_por_recibir(cfg)
+	out = {
 		"config": {"currency": cfg.currency, "dias_traslado": cfg.dias_traslado, "horas_serializar": cfg.horas_serializar, "sla_horas": cfg.sla_horas,
 				   "usuario": frappe.utils.get_fullname(frappe.session.user)},
 		"tiles": {
@@ -75,15 +77,23 @@ def get_logistica(vendedor=None, sede=None):
 		"por_llegar": por_llegar,
 		"sin_guia": sin_guia[:30],
 		"por_facturar": por_facturar[:30],
-		"recepciones_por_serializar": recepciones_por_serializar(cfg),
+		"recepciones_por_serializar": recepciones,
 		"stock_critico": stock_critico(cfg),
-		"devoluciones": devoluciones_por_recibir(cfg),
+		"devoluciones": devoluciones,
 		"rendimiento": rendimiento_hoy(cfg),
 		"heatmap": heatmap_despachos(cfg),
 		"tiempos": tiempos_despacho(cfg),
 		"top_movidos": top_movidos(cfg),
 		"mapa_bodegas": mapa_bodegas(cfg),
 	}
+	try:
+		from luzoft_tablero.api_areas import bodega
+
+		out["areas"] = bodega(cfg, getdate(nowdate()), out["tiles"], traslados, por_llegar, devoluciones, recepciones, por_facturar)
+	except Exception:
+		frappe.log_error(title="Executive 360: indicadores de bodega")
+		out["areas"] = []
+	return out
 
 
 def _formato_rotulo():

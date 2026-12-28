@@ -127,6 +127,14 @@ def get_ventas(desde=None, hasta=None, vendedor=None, lista=None, cliente=None, 
 	out["categorias"] = _categorias(periodo, anterior)
 	out["mejores"] = _mejores(periodo, mias)
 	out["comision"] = _comision(mias, cxc, hoy, cfg, vend)
+	try:
+		from luzoft_tablero.api_areas import vendedor as areas_vendedor
+
+		qts_per = [x for x in cotizaciones(cfg, desde, hasta) if (vend == TODOS or x.vendedor == vend)]
+		out["areas"] = areas_vendedor(vend, vend == TODOS, desde, hasta, periodo, cxc, qts_abiertas, qts_per, hoy, cfg)
+	except Exception:
+		frappe.log_error(title="Executive 360: indicadores del vendedor")
+		out["areas"] = []
 	out["dias_con_venta"] = len({str(r.fecha) for r in mias if get_first_day(hoy) <= getdate(r.fecha) <= hoy and not r.es_nc})
 	return out
 

@@ -123,6 +123,7 @@ window.E360Ventas = class E360Ventas extends E360Base {
 			banner_com + alerta +
 			`<section data-s="carrera"></section>
 			<section data-s="comision"></section>
+			<section data-s="areas"></section>
 			<div class="tg-grid-3"><section data-s="para_cerrar"></section><section data-s="te_deben"></section><section data-s="recomprar"></section></div>
 			<div class="tg-grid-2"><section data-s="pipeline"></section><section data-s="posicion"></section></div>
 			<div class="tg-grid-2"><section data-s="top_clientes"></section><section data-s="top_productos"></section></div>
@@ -306,5 +307,11 @@ window.E360Ventas = class E360Ventas extends E360Base {
 			${this.por_que(c)}
 			${c.retenida ? `<div class="e360-alert sm">🔒 Tienes ${this.cur(c.retenida, true)} de comisión retenida en ${c.facturas_retenidas} facturas vencidas: cóbralas y son tuyos.</div>` : ""}
 			<div class="tg-muted tg-top">ⓘ Esta venta no es la misma de tu meta: ${c.solo_inventario ? "aquí no cuentan fletes ni servicios (no pagan comisión). " : ""}Las tasas se configuran en Configuracion Tablero.</div>`;
+	}
+
+	s_areas(d) {
+		const todos = d.vendedor === "__todos__";
+		return this.areas_html(d.areas, todos ? "Indicadores del equipo" : "Mis indicadores",
+			`${todos ? "De todo el equipo comercial" : "Solo tus documentos y tus clientes"} · toca cualquier indicador para abrirlo en ERPNext ya filtrado`);
 	}
 };

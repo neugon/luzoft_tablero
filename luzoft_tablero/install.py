@@ -48,8 +48,7 @@ def after_install():
 		cfg.db_set("roles_gerentes_ventas", "Sales Manager")
 	# valores iniciales de los campos nuevos (un Single no toma los "default" de campos agregados después)
 	iniciales = {"compras_meses_cobertura": 1.5, "compras_lead_time": 10, "aut_cotizacion": 1, "aut_orden": 1, "aut_factura": 1,
-				 "aut_margen_min": 5, "aut_tolerancia_lista": 2, "aut_vigencia": 15,
-				 "exc_tolerancia_compra": 3, "exc_dias_historia": 180, "exc_margen_factura": 10, "exc_tolerancia_lista": 2}
+				 "aut_margen_min": 5, "aut_tolerancia_lista": 2, "aut_vigencia": 15}
 	for campo, valor in iniciales.items():
 		if not frappe.db.sql("select 1 from `tabSingles` where doctype = 'Configuracion Tablero' and field = %s and ifnull(value, '') != ''", campo):
 			frappe.db.set_single_value("Configuracion Tablero", campo, valor)

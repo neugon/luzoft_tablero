@@ -37,5 +37,22 @@ frappe.query_reports["Tablero Detalle"] = {
 	],
 	onload(report) {
 		report.page.add_inner_button("← Volver al tablero", () => (window.history.length > 1 ? window.history.back() : frappe.set_route("executive-360")));
+		// La misma información en la pantalla nativa de ERPNext, con el período y los filtros que aplican.
+		report.page.add_inner_button("Abrir en ERPNext ↗", () => {
+			const v = (k) => frappe.query_report.get_filter_value(k);
+			const company = frappe.defaults.get_default("company");
+			const entre = (campo) => (v("desde") && v("hasta") ? { [campo]: ["between", [v("desde"), v("hasta")]] } : {});
+			const ir = {
+				ventas: () => ["List", "Sales Invoice", { docstatus: 1, ...entre("posting_date"), ...(v("cliente") ? { customer: v("cliente") } : {}) }],
+				cotizaciones: () => ["List", "Quotation", { docstatus: 1, ...entre("transaction_date") }],
+				recaudos: () => ["List", "Payment Entry", { docstatus: 1, payment_type: "Receive", ...entre("posting_date") }],
+				cxc: () => ["query-report", "Accounts Receivable", { company, ...(v("cliente") ? { party_type: "Customer", party: [v("cliente")] } : {}) }],
+				caja: () => ["query-report", "Accounts Receivable", { company }],
+				cxp: () => ["query-report", "Accounts Payable", { company, ...(v("proveedor") ? { party_type: "Supplier", party: [v("proveedor")] } : {}) }],
+				inventario: () => ["query-report", "Stock Balance", { company, ...(v("bodega") ? { warehouse: v("bodega") } : {}) }],
+			}[v("vista")];
+			if (!ir) return;
+			e360_ir(...ir());
+		});
 	},
 };

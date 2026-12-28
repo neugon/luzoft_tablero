@@ -81,6 +81,7 @@ window.E360Logistica = class E360Logistica extends E360Base {
 				${tile("clipboard", "Falta guía", t.sin_guia + t.falta_guia_cola, "transportadora · falta nº guía", 'data-ir="sin_guia"', true)}
 			</div>
 			<section data-s="cola"></section>
+			<section data-s="areas"></section>
 			<div class="tg-grid-2"><section data-s="recepciones"></section><section data-s="critico"></section></div>
 			<div class="tg-grid-2"><section data-s="traslados"></section><section data-s="devoluciones"></section></div>
 			<section data-s="por_llegar"></section>
@@ -242,5 +243,10 @@ window.E360Logistica = class E360Logistica extends E360Base {
 		return this.titulo("📦 Top 10 productos más movidos del mes", "por cantidad despachada") +
 			(t.map((x, i) => `<div class="log-top"><span class="tg-rank">${med[i] || i + 1}</span><div class="m"><b>${this.esc(x.item)}</b><div class="tg-muted">${this.esc(x.nombre)}</div>
 				<div class="tg-hb g"><span style="width:${(x.qty / max) * 100}%"></span></div></div><div class="r"><b>${this.num(x.qty)}</b><div class="tg-muted">${x.docs} despachos</div></div></div>`).join("") || this.vacio("Sin despachos este mes"));
+	}
+
+	s_areas(d) {
+		return this.areas_html(d.areas, "Indicadores de bodega",
+			"Despachos, recepción, inventario, traslados y conteo · toca cualquier indicador para abrir la lista o el reporte de ERPNext ya filtrado");
 	}
 };

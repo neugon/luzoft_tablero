@@ -105,6 +105,9 @@ def get_tablero(desde=None, hasta=None, sede=None, comparar=0, ciclo_dias=90):
 	out["edades"] = edades(cxc, todas, hoy)
 	out["flujo"] = flujo(cxc, cxp)
 	out["alertas"] = alertas(cfg)
+	from luzoft_tablero.api_areas import areas
+
+	out["areas"] = areas(desde, hasta, periodo, cxc, cxp, hoy, cfg, con_cxp=not sede)
 	out["cartera_top"] = sorted(
 		[
 			{"cliente": r.tercero_nombre, "documento": r.documento, "tipo": r.tipo, "saldo": r.saldo, "dias": r.dias_vencido}

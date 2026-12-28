@@ -14,7 +14,6 @@ window.E360_TABLEROS = [
 	{ page: "e360-bodega", titulo: "Bodega", icon: "package", desc: "Despachos, seriales, bodegas y stock crítico", color: "#f59e0b" },
 	{ page: "e360-logistica", titulo: "Logística", icon: "truck", desc: "Traslados, remisiones y envíos", color: "#a855f7" },
 	{ page: "e360-compras", titulo: "Compras", icon: "shopping-cart", desc: "Qué pedir hoy, a quién y cuánto", color: "#ef4444" },
-	{ page: "e360-excepciones", titulo: "Excepciones", icon: "eye", desc: "Compras y ventas fuera de lo normal: explicar y aprobar", color: "#64748b" },
 ];
 
 window.E360Base = class E360Base {
@@ -35,6 +34,8 @@ window.E360Base = class E360Base {
 			if (f.__url) return frappe.set_route(f.__url);
 			this.drill(f);
 		});
+		// indicadores por área: cada uno abre la pantalla nativa de ERPNext con sus filtros
+		this.$root.on("click", "[data-erp]", (e) => e360_ir(...JSON.parse(e.currentTarget.dataset.erp)));
 		this.$root.on("click", "[data-periodo]", (e) => this.set_periodo($(e.currentTarget).data("periodo")));
 		this.$root.on("click", ".tg-refresh", () => this.cargar());
 		this.$root.on("click", "[data-export]", (e) => this.exportar($(e.currentTarget).data("export")));
@@ -244,5 +245,31 @@ window.E360Base = class E360Base {
 	titulo(t, sub, extra = "") {
 		return `<div class="tg-title"><div><h3>${t}</h3>${sub ? `<div class="tg-muted">${sub}</div>` : ""}</div>${extra}</div>`;
 	}
+	// Tarjetas de "Indicadores por área" (Gerencia y Ventas): grupos de cifras que abren ERPNext.
+	areas_html(grupos, titulo, sub) {
+		if (!grupos || !grupos.length) return "";
+		const fmt = (t) => (t.valor === null || t.valor === undefined ? "—" : t.fmt === "pct" ? this.pct(t.valor) : t.fmt === "num" ? this.num(t.valor) : this.cur(t.valor));
+		// con pocos grupos, el que tiene muchas cifras ocupa dos columnas para que no quede una torre
+		const ancho = (g) => grupos.length <= 3 && g.tiles.length > 4;
+		const cols = grupos.reduce((n, g) => n + (ancho(g) ? 2 : 1), 0);
+		return this.titulo(titulo, sub)
+			+ `<div class="ar-grid" style="--n:${cols}">${grupos.map((g) => `<div class="ar-grupo ${ancho(g) ? "ancho" : ""}" style="--c:${g.color}">
+				<div class="ar-h"><span>${frappe.utils.icon(g.icon, "sm")}</span>${this.esc(g.titulo)}</div>
+				${g.tiles.map((t) => `<button class="ar-tile ${t.tono}" data-erp='${JSON.stringify(t.ir).replace(/'/g, "&#39;")}' title="Abrir en ERPNext">
+					<small>${this.esc(t.titulo)}</small><b>${fmt(t)}</b><span>${this.esc(t.sub)}</span><i>↗</i></button>`).join("")}
+			</div>`).join("")}</div>`;
+	}
 	vacio(txt) { return `<div class="tg-empty">${txt}</div>`; }
+};
+
+// Abre una pantalla nativa de ERPNext con filtros. Los rangos de fechas van como "Between" (así los entiende
+// el filtro de las listas; con "between" en minúscula la lista no los reconoce como rango).
+window.e360_ir = function (tipo, nombre, filtros) {
+	const f = {};
+	Object.entries(filtros || {}).forEach(([k, v]) => {
+		if (Array.isArray(v) && String(v[0]).toLowerCase() === "between") v = ["Between", v[1]];
+		f[k] = v;
+	});
+	frappe.route_options = f;
+	frappe.set_route(tipo, nombre);
 };
