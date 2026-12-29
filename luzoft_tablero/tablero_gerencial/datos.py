@@ -34,6 +34,7 @@ def config():
 		dimension_sede=c.dimension_sede or "Centro de costo",
 		margen_minimo=flt(c.margen_minimo) if c.margen_minimo is not None else 16.67,
 		descuento_alto=flt(c.descuento_alto) or 30,
+		segmento_desde=c.get("segmento_desde") or "Vendedor",
 	)
 
 
@@ -59,10 +60,22 @@ def _vendedor_expr(doctype="Sales Invoice", alias="si"):
 	).format(a=alias, dt=doctype)
 
 
-def _segmento_expr():
+CAMPO_CANAL = "custom_canal_de_venta"
+
+
+def segmento_por_canal(cfg=None):
+	"""True si el segmento sale del Canal de venta de la factura (campo propio de la cuenta)."""
+	cfg = cfg or config()
+	return cfg.segmento_desde == "Canal de venta" and frappe.db.has_column("Sales Invoice", CAMPO_CANAL)
+
+
+def _segmento_expr(cfg=None, alias="si"):
+	"""Segmento de una factura: su Canal de venta, o el segmento del vendedor (según Configuracion Tablero)."""
+	if segmento_por_canal(cfg):
+		return f"ifnull(nullif({alias}.{CAMPO_CANAL}, ''), '{SIN_SEGMENTO}')"
 	return (
 		"ifnull((select sp.tablero_segmento from `tabSales Person` sp where sp.name = "
-		+ _vendedor_expr()
+		+ _vendedor_expr(alias=alias)
 		+ f"), '{SIN_SEGMENTO}')"
 	)
 
@@ -82,7 +95,7 @@ def lineas_venta(desde, hasta, cfg=None, extra_where="", params=None, select_ext
 		select
 			si.name as factura, si.posting_date as fecha, si.customer as cliente, si.customer_name as cliente_nombre,
 			{_vendedor_expr()} as vendedor,
-			{_segmento_expr()} as segmento,
+			{_segmento_expr(cfg)} as segmento,
 			{_sede_expr(cfg)} as sede,
 			sii.item_code as item, sii.item_name as item_nombre,
 			ifnull(sii.item_group, it.item_group) as grupo,
@@ -160,7 +173,7 @@ def saldos_abiertos(party_type="Customer", al=None, cfg=None, sede=None):
 		sis = [r.documento for r in rows if r.tipo == "Sales Invoice"]
 		if sis:
 			for d in frappe.db.sql(
-				f"""select si.name, {_vendedor_expr()} as vendedor, {_segmento_expr()} as segmento,
+				f"""select si.name, {_vendedor_expr()} as vendedor, {_segmento_expr(cfg)} as segmento,
 					(select {_sede_expr(cfg)} from `tabSales Invoice Item` sii where sii.parent = si.name order by sii.idx limit 1) as sede
 				from `tabSales Invoice` si where si.name in %(n)s""",
 				{"n": sis, "suf": f" - {cfg.abbr}"},

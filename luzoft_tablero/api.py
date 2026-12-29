@@ -78,6 +78,7 @@ def get_tablero(desde=None, hasta=None, sede=None, comparar=0, ciclo_dias=90):
 			"currency": cfg.currency,
 			"margen_minimo": cfg.margen_minimo,
 			"descuento_alto": cfg.descuento_alto,
+			"segmento_desde": "Canal de venta" if D.segmento_por_canal(cfg) else "Vendedor",
 			"usuario": frappe.utils.get_fullname(frappe.session.user),
 		},
 		"rango": {"desde": str(desde), "hasta": str(hasta), "ant_desde": str(ant_desde), "ant_hasta": str(ant_hasta)},
@@ -331,7 +332,14 @@ def embudo(desde, hasta, periodo, cfg):
 		{"c": cfg.company, "d": desde, "h": hasta}, as_dict=True)
 	# vendedor de cotizaciones no convertidas: por el usuario que la creó
 	por_usuario = D.vendedor_por_usuario()
-	seg = dict(frappe.get_all("Sales Person", fields=["name", "tablero_segmento"], as_list=True))
+	if D.segmento_por_canal(cfg):
+		# con segmento por canal, el del vendedor es el canal donde más vendió en el período
+		por_canal = defaultdict(lambda: defaultdict(float))
+		for r in periodo:
+			por_canal[r.vendedor or "Sin vendedor"][r.segmento] += r.venta
+		seg = {v: max(c, key=c.get) for v, c in por_canal.items() if c}
+	else:
+		seg = dict(frappe.get_all("Sales Person", fields=["name", "tablero_segmento"], as_list=True))
 	vend = defaultdict(lambda: {"cotizado": 0, "cotizaciones": 0, "convertidas": 0, "facturado": 0, "costo": 0, "facturas": set()})
 	for q in qts:
 		v = q.vendedor_so or por_usuario.get(q.owner) or "Sin vendedor"

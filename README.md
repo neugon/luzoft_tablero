@@ -78,7 +78,7 @@ El nombre técnico es `luzoft_tablero`; el nombre visible es **Executive 360**.
 | Dónde | Qué |
 |---|---|
 | **Configuracion Tablero** | Empresa, sede (centro de costo o sucursal), margen mínimo, descuento alto, tasas de comisión por lista de precios, umbrales de logística, política de compras (meses de cobertura, tiempo de entrega por defecto, listas para ver margen) y CSS global opcional. |
-| **Segmento Comercial** | Segmentos con color y orden; se asignan en la ficha del Vendedor. |
+| **Segmento Comercial** | Segmentos con color y orden. Por defecto el segmento es el Canal de venta de la factura (se crea uno por canal); en Configuracion Tablero se puede cambiar a la ficha del Vendedor. |
 | **Meta Tablero** | Meta mensual de la empresa, de un segmento o de un vendedor. |
 
 ## Criterios de cálculo

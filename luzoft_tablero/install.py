@@ -53,4 +53,29 @@ def after_install():
 	for campo, valor in iniciales.items():
 		if not frappe.db.sql("select 1 from `tabSingles` where doctype = 'Configuracion Tablero' and field = %s and ifnull(value, '') != ''", campo):
 			frappe.db.set_single_value("Configuracion Tablero", campo, valor)
+	segmentos_por_canal()
 	frappe.db.commit()
+
+
+COLORES_CANAL = ["#3b82f6", "#f59e0b", "#10b981", "#a855f7", "#ef4444", "#06b6d4", "#ec4899", "#84cc16"]
+
+
+def segmentos_por_canal():
+	"""Si las facturas tienen Canal de venta, el segmento sale de ahí: se deja así por defecto y se crea un
+	Segmento Comercial por cada canal (para su color, su orden y para cargarle metas)."""
+	from luzoft_tablero.tablero_gerencial.datos import CAMPO_CANAL
+
+	if not frappe.db.has_column("Sales Invoice", CAMPO_CANAL):
+		if not frappe.db.sql("select 1 from `tabSingles` where doctype = 'Configuracion Tablero' and field = 'segmento_desde' and ifnull(value, '') != ''"):
+			frappe.db.set_single_value("Configuracion Tablero", "segmento_desde", "Vendedor")
+		return
+	if not frappe.db.sql("select 1 from `tabSingles` where doctype = 'Configuracion Tablero' and field = 'segmento_desde' and ifnull(value, '') != ''"):
+		frappe.db.set_single_value("Configuracion Tablero", "segmento_desde", "Canal de venta")
+	opciones = frappe.db.get_value("Custom Field", {"dt": "Sales Invoice", "fieldname": CAMPO_CANAL}, "options") or ""
+	canales = [o.strip() for o in opciones.split("\n") if o.strip()]
+	canales += [c for c in frappe.db.sql_list(f"select distinct {CAMPO_CANAL} from `tabSales Invoice` where ifnull({CAMPO_CANAL}, '') != ''") if c not in canales]
+	for i, canal in enumerate(canales):
+		if not frappe.db.exists("Segmento Comercial", canal):
+			frappe.get_doc({"doctype": "Segmento Comercial", "segmento": canal, "orden": (i + 1) * 10,
+							"color": COLORES_CANAL[i % len(COLORES_CANAL)], "descripcion": "Canal de venta"}).insert(ignore_permissions=True)
+

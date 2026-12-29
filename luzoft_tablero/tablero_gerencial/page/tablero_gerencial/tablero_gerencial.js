@@ -179,12 +179,15 @@ class TableroGerencial extends E360Base {
 	// ------------------------------------------------------------ 3. segmentos
 	s_segmentos(d) {
 		if (!d.segmentos.length) return "";
-		return this.titulo("Ventas por segmento", `Ventas del período y proyección del mes en curso. El segmento se asigna en la ficha de cada vendedor (campo "Segmento (tablero)").`) +
+		const canal = d.config.segmento_desde === "Canal de venta";
+		return this.titulo(canal ? "Ventas por canal" : "Ventas por segmento", canal
+			? "Ventas del período y proyección del mes en curso. El segmento es el Canal de venta de cada factura."
+			: `Ventas del período y proyección del mes en curso. El segmento se asigna en la ficha de cada vendedor (campo "Segmento (tablero)").`) +
 			`<div class="tg-seg-grid">${d.segmentos.map((s, i) => {
 				const color = s.color || TG_PALETA[i];
 				const max = Math.max(...s.tendencia.map((t) => t.venta), 1);
 				return `<div class="tg-seg" style="--c:${color}">
-					<div class="tg-seg-h"><b>${this.esc(s.segmento)}</b><span class="tg-big2">${this.pct(s.pct_total, 0)}<small> del total</small></span></div>
+					<div class="tg-seg-h"><b>${this.esc(canal && s.segmento === "Sin segmento" ? "Sin canal" : s.segmento)}</b><span class="tg-big2">${this.pct(s.pct_total, 0)}<small> del total</small></span></div>
 					<div class="tg-chips">${s.vendedores.slice(0, 8).map((v) => `<span>${this.esc(v.split(" ")[0])}</span>`).join("")}</div>
 					<div class="tg-label">Ventas del período</div>
 					<div class="tg-mid tg-drill" ${this.dr({ vista: "ventas", segmento: s.segmento }).replace('class="tg-drill" ', "")}>${this.cur(s.venta, true)}</div>

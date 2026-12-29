@@ -16,6 +16,7 @@
   "sec_general",
   "company",
   "dimension_sede",
+  "segmento_desde",
   "column_break_1",
   "margen_minimo",
   "descuento_alto",
@@ -82,6 +83,14 @@
    "fieldtype": "Select",
    "options": "Centro de costo\nSucursal (Branch)\nNinguna",
    "default": "Centro de costo"
+  },
+  {
+   "fieldname": "segmento_desde",
+   "fieldtype": "Select",
+   "label": "Segmento se toma de",
+   "options": "Canal de venta\nVendedor",
+   "default": "Canal de venta",
+   "description": "Canal de venta: el campo Canal de venta de cada factura (Directo, Tienda, Ecommerce, MercadoLibre…). Vendedor: el campo Segmento (tablero) del vendedor."
   },
   {
    "fieldname": "column_break_1",
