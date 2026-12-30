@@ -25,3 +25,10 @@ def boot_session(bootinfo):
 		bootinfo.e360_tableros = permisos.tableros_permitidos()
 	except Exception:
 		bootinfo.e360_tableros = None
+	try:
+		from luzoft_tablero.tablero_gerencial import datos as D
+
+		# cómo se muestran venta y utilidad: Total/Total neto (impuestos) o costo de inventario
+		bootinfo.e360_utilidad_totales = 1 if D.utilidad_por_totales() else 0
+	except Exception:
+		bootinfo.e360_utilidad_totales = 1

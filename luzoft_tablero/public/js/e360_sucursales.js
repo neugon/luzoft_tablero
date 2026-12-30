@@ -46,13 +46,13 @@ window.E360Sucursales = class E360Sucursales extends E360Base {
 				</div></div>`).join("")}</div>
 			<div class="su-metricas">${this.metricas(S).join("")}</div>
 			<div class="tg-grid-2"><section data-s="edades"></section><section data-s="tendencia"></section></div>
-			<div class="tg-foot">Venta = neta sin IVA y de notas crédito · 🏆 = la mejor en cada indicador · toca "ver detalle" o una cifra para ver de dónde sale</div>`);
+			<div class="tg-foot">${e360_txt().totales ? "Venta = Total facturado con IVA, neto de notas crédito · Utilidad = Total neto" : "Venta = neta sin IVA y de notas crédito"} · 🏆 = la mejor en cada indicador · toca "ver detalle" o una cifra para ver de dónde sale</div>`);
 	}
 
 	metricas(S) {
 		const M = [
-			["💰 Ventas (neto sin IVA)", "Total facturado del período", "venta", "cur", "alto", { vista: "ventas" }],
-			["📈 Utilidad bruta", "Precio − costo, neto de NC · clic para ver pérdidas", "utilidad", "cur", "alto", { vista: "ventas", margen_max: 0 }],
+			["💰 " + e360_txt().venta, "Total facturado del período", "venta", "cur", "alto", { vista: "ventas" }],
+			[e360_txt().totales ? "📈 Utilidad (total neto)" : "📈 Utilidad bruta", e360_txt().totales ? "Total neto sin IVA, neto de NC" : "Precio − costo, neto de NC · clic para ver pérdidas", "utilidad", "cur", "alto", { vista: "ventas", margen_max: 0 }],
 			["🎯 Margen bruto", "Utilidad ÷ ventas", "margen", "pct", "alto", { vista: "ventas", nivel: "Artículo" }],
 			["🧾 Nº de facturas", "Documentos de venta del período", "facturas", "num", "alto", { vista: "ventas", nivel: "Factura" }],
 			["🎟 Ticket promedio", "Venta neta ÷ # facturas", "ticket", "cur", "alto", { vista: "ventas", nivel: "Factura" }],
@@ -97,7 +97,7 @@ window.E360Sucursales = class E360Sucursales extends E360Base {
 		const max = Math.max(...d.sucursales.flatMap((s) => s.tendencia), 1);
 		const X = (i) => PX + (i * (W - 2 * PX)) / (n - 1), Y = (v) => H - PY - (v / max) * (H - 2 * PY - 10);
 		const mes = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("es-CO", { month: "short" });
-		return this.titulo("📈 Tendencia de ventas", "Neto sin IVA · últimos 6 meses") +
+		return this.titulo("📈 Tendencia de ventas", `${e360_txt().totales ? "Con IVA" : "Neto sin IVA"} · últimos 6 meses`) +
 			`<svg class="tg-linechart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
 				${[0.33, 0.66, 1].map((f) => `<line x1="${PX}" x2="${W - PX}" y1="${Y(max * f)}" y2="${Y(max * f)}" class="meta"/>`).join("")}
 				${d.sucursales.map((s) => `<path d="${s.tendencia.map((v, i) => `${i ? "L" : "M"}${X(i)} ${Y(v)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.5"/>

@@ -97,3 +97,10 @@ El nombre técnico es `luzoft_tablero`; el nombre visible es **Executive 360**.
 ## Licencia
 
 MIT
+
+### v0.18.2 — Venta = Total, Utilidad = Total neto
+- Por defecto (Configuracion Tablero → "Venta y utilidad se calculan con" = *Total y total neto*): la venta es el **Total** de la factura (con IVA) y la utilidad el **Total neto** (sin IVA); lo que se resta se muestra como "Impuestos". Cuando haya inventario valorizado se puede cambiar a *Costo de inventario*.
+- Capital de trabajo = bancos + cartera + inventario − deuda con proveedores.
+- Centro de Compras: la demanda sale de lo facturado (no del kardex), porque la factura puede no mover inventario.
+- Logística: las ventas de bodegas que despacha un tercero (Mercado Libre Full) salen de la cola (configurable en "Bodegas que despacha un tercero").
+- Avisos en los dashboards cuando el inventario no tiene movimientos/costo o la meta del mes no es realista.

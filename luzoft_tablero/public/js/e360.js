@@ -274,3 +274,18 @@ window.e360_ir = function (tipo, nombre, filtros) {
 	frappe.route_options = f;
 	frappe.set_route(tipo, nombre);
 };
+
+// Textos que dependen de cómo se calculan venta y utilidad (Configuracion Tablero → General).
+// Por defecto: venta = Total de la factura (con IVA), utilidad = Total neto (sin IVA), y lo que se resta son los impuestos.
+window.e360_txt = function () {
+	const t = frappe.boot.e360_utilidad_totales !== 0;
+	return t ? {
+		totales: true, costo: "Impuestos", costo_min: "impuestos", sobre_costo: "s/impuestos",
+		venta: "Venta (total con IVA)", base: "con IVA · neto de notas crédito",
+		pie: "Venta = Total de la factura con IVA, neta de notas crédito · Utilidad = Total neto (sin IVA) · toca cualquier cifra para ver de dónde sale",
+	} : {
+		totales: false, costo: "Costo", costo_min: "costo", sobre_costo: "s/costo",
+		venta: "Venta (sin IVA)", base: "sin IVA · neto de notas crédito",
+		pie: "Venta = sin IVA y neta de notas crédito · Utilidad = venta − costo de lo vendido · toca cualquier cifra para ver de dónde sale",
+	};
+};

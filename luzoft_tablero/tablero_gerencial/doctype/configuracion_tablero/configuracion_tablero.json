@@ -17,6 +17,7 @@
   "company",
   "dimension_sede",
   "segmento_desde",
+  "utilidad_desde",
   "column_break_1",
   "margen_minimo",
   "descuento_alto",
@@ -32,6 +33,7 @@
   "col_log",
   "sla_despacho_horas",
   "formato_rotulo",
+  "bodegas_tercero",
   "sec_compras",
   "compras_meses_cobertura",
   "compras_lead_time",
@@ -91,6 +93,14 @@
    "options": "Canal de venta\nVendedor",
    "default": "Canal de venta",
    "description": "Canal de venta: el campo Canal de venta de cada factura (Directo, Tienda, Ecommerce, MercadoLibre…). Vendedor: el campo Segmento (tablero) del vendedor."
+  },
+  {
+   "fieldname": "utilidad_desde",
+   "fieldtype": "Select",
+   "label": "Venta y utilidad se calculan con",
+   "options": "Total y total neto\nCosto de inventario",
+   "default": "Total y total neto",
+   "description": "Total y total neto: venta = Total de la factura (con IVA), utilidad = Total neto (sin IVA). Costo de inventario: venta = Total neto y utilidad = venta − costo de lo vendido (requiere inventario con costo en ERPNext)."
   },
   {
    "fieldname": "column_break_1",
@@ -180,6 +190,12 @@
    "fieldtype": "Link",
    "options": "Print Format",
    "description": "Formato de la nota de entrega que se imprime como rótulo desde Logística. Vacío = 'Rótulo de Despacho Personalizado' si existe, si no el formato estándar."
+  },
+  {
+   "fieldname": "bodegas_tercero",
+   "fieldtype": "Small Text",
+   "label": "Bodegas que despacha un tercero",
+   "description": "Una por línea. Sus ventas no entran a la cola de despacho porque las envía otro (por ejemplo, Mercado Libre Full). Vacío = las bodegas cuyo nombre dice \"Full\"."
   },
   {
    "fieldname": "sec_compras",

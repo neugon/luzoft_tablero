@@ -412,3 +412,19 @@ def bodega(cfg, hoy, t, traslados, por_llegar, devoluciones, recepciones, por_fa
 		{"key": "traslados", "titulo": "Traslados", "icon": "arrow-left-right", "color": "#0ea5e9", "tiles": traslado},
 		{"key": "control", "titulo": "Movimientos y conteo", "icon": "clipboard-check", "color": "#64748b", "tiles": control},
 	]
+
+
+
+# ================================================================ Avisos de datos
+def avisos_datos(cfg, meta=None, venta_mes=None):
+	"""Frases cortas cuando los datos de ERPNext todavía no alcanzan para que una cifra sea real."""
+	c = cfg.company
+	out = []
+	movs = cint(frappe.db.sql("select count(*) from `tabStock Ledger Entry` where company = %s and is_cancelled = 0", c)[0][0])
+	ventas = cint(frappe.db.sql("select count(*) from `tabSales Invoice` where company = %s and docstatus = 1", c)[0][0])
+	if ventas and movs < max(20, ventas // 10):
+		out.append(f"ERPNext casi no tiene movimientos de inventario ({movs} en total): existencias, agotados, días de inventario "
+				   "y rotación todavía no reflejan la bodega real. Se corrige al cargar los saldos iniciales y despachar con remisión.")
+	if meta and venta_mes and meta < venta_mes / 20:
+		out.append(f"La meta del mes es de {_m(meta)}, muy por debajo de lo que ya se vendió ({_m(venta_mes)}). Revísala en Meta Tablero.")
+	return out

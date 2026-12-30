@@ -30,9 +30,9 @@ window.E360Capital = class E360Capital extends E360Base {
 		this.pintar(`<div class="tg-head"><div><div class="tg-hello">💰 Capital de Trabajo</div><div class="tg-sub">Cartera por cobrar vs cuentas por pagar · vista 360°</div></div>
 			<div class="tg-controls"><button class="tg-btn tg-refresh">↻ Actualizar</button></div></div>
 			<div class="ct-hero ${d.neto < 0 ? "neg" : ""}"><div><small>Capital de trabajo neto</small><b class="${d.neto < 0 ? "tg-down" : "tg-green"}">${this.cur(d.neto, true)}</b>
-				<span class="tg-muted">${this.cur(d.cxc.total, true)} cartera − ${this.cur(d.cxp.total, true)} deuda</span></div>
+				<span class="tg-muted">${this.cur(d.corriente.bancos, true)} bancos + ${this.cur(d.cxc.total, true)} cartera + ${this.cur(d.corriente.inventario, true)} inventario − ${this.cur(d.cxp.total, true)} deuda</span></div>
 				<div class="r"><small>Ratio cobertura</small><b class="${est[1]}">${d.ratio === null ? "—" : this.num(d.ratio, 2) + "x"}</b><span class="${est[1]}">${est[0]}</span>
-				<span class="tg-muted" style="font-size:11.5px">cartera ÷ deuda · sano desde 1,5x</span></div></div>
+				<span class="tg-muted" style="font-size:11.5px">(bancos + cartera + inventario) ÷ deuda · sano desde 1,5x</span></div></div>
 			<div class="tg-grid-2">${this.lado(d.cxc, "Cartera por cobrar (CxC)", "cxc", "/app/query-report/Accounts Receivable", "g")}${this.lado(d.cxp, "Cuentas por pagar (CxP)", "cxp", "/app/query-report/Accounts Payable", "r")}</div>
 			<div class="tg-grid-2">${this.top(d.cxc, "Top 5 clientes con cartera", "cxc", "cliente", "tg-amber")}${this.top(d.cxp, "Top 5 proveedores con deuda", "cxp", "proveedor", "tg-down")}</div>
 			<div class="tg-card"><div class="tg-title"><h3>📅 Flujo del mes en curso</h3><span class="tg-muted">${mes}</span></div>

@@ -4,11 +4,13 @@ Todo lo que el tablero muestra y todo lo que el reporte de detalle lista sale de
 para que un número del tablero y su detalle cuadren siempre.
 
 Criterios (iguales en todas las secciones):
-- Venta = base_net_amount de las líneas de Factura de Venta enviadas: sin IVA y neta de
-  notas crédito (las devoluciones restan porque vienen en negativo).
-- Costo = incoming_rate × stock_qty de la línea; si la factura no movió inventario
-  (se facturó desde una Nota de Entrega) se toma el costo de la línea de la nota.
-- Utilidad = venta − costo. Margen = utilidad / venta.
+- Por defecto (Total y total neto): venta = Total de la factura con IVA y utilidad = Total neto
+  sin IVA, repartidos por línea en proporción a su valor; "costo" = impuestos y cargos.
+- Con "Costo de inventario": venta = base_net_amount (sin IVA) y costo = incoming_rate × stock_qty de
+  la línea; si la factura no movió inventario se toma el costo de la nota de entrega.
+- En los dos casos las notas crédito restan (vienen en negativo). Utilidad = venta − costo.
+- Cada línea trae también venta_neta, venta_total y costo_real, para los cálculos que siempre
+  necesitan el costo de inventario (ciclo de efectivo, rotación, excepciones).
 """
 
 import frappe
@@ -16,6 +18,17 @@ from frappe.utils import add_days, cint, date_diff, flt, get_first_day, get_last
 
 SIN_SEGMENTO = "Sin segmento"
 SIN_SEDE = "Sin sede"
+
+# Cómo se calculan venta y utilidad (Configuracion Tablero → General):
+# - UTIL_TOTALES (por defecto): venta = Total de la factura (con IVA) y utilidad = Total neto (sin IVA),
+#   repartidos por línea; lo que se resta ("costo") son los impuestos y cargos de la factura.
+# - UTIL_COSTO: venta = Total neto y utilidad = venta − costo de lo vendido (costo de inventario).
+UTIL_TOTALES = "Total y total neto"
+UTIL_COSTO = "Costo de inventario"
+
+
+def utilidad_por_totales(cfg=None):
+	return (cfg or config()).utilidad_desde != UTIL_COSTO
 
 
 # ---------------------------------------------------------------- configuración
@@ -35,6 +48,7 @@ def config():
 		margen_minimo=flt(c.margen_minimo) if c.margen_minimo is not None else 16.67,
 		descuento_alto=flt(c.descuento_alto) or 30,
 		segmento_desde=c.get("segmento_desde") or "Vendedor",
+		utilidad_desde=c.get("utilidad_desde") or UTIL_TOTALES,
 	)
 
 
@@ -81,7 +95,7 @@ def _segmento_expr(cfg=None, alias="si"):
 
 
 # ---------------------------------------------------------------- líneas de venta
-def lineas_venta(desde, hasta, cfg=None, extra_where="", params=None, select_extra=""):
+def lineas_venta(desde, hasta, cfg=None, extra_where="", params=None, select_extra="", real=False):
 	"""Una fila por línea de factura de venta enviada en el rango.
 
 	Columnas: factura, fecha, cliente, cliente_nombre, vendedor, segmento, sede, item, item_nombre,
@@ -102,9 +116,10 @@ def lineas_venta(desde, hasta, cfg=None, extra_where="", params=None, select_ext
 			ifnull(nullif({'sii.brand' if has_brand else 'it.brand'}, ''), ifnull(nullif(it.brand, ''), 'Sin marca')) as marca,
 			ifnull(nullif(cu.default_price_list, ''), si.selling_price_list) as lista,
 			sii.stock_qty as qty,
-			sii.base_net_amount as venta,
+			sii.base_net_amount as venta_neta,
+			sii.base_net_amount * (case when si.base_net_total <> 0 then si.base_grand_total / si.base_net_total else 1 end) as venta_total,
 			(case when sii.incoming_rate > 0 then sii.incoming_rate
-				when dni.incoming_rate > 0 then dni.incoming_rate else 0 end) * sii.stock_qty as costo,
+				when dni.incoming_rate > 0 then dni.incoming_rate else 0 end) * sii.stock_qty as costo_real,
 			(case when sii.incoming_rate > 0 or dni.incoming_rate > 0 then 0 else 1 end) as sin_costo,
 			sii.discount_percentage as descuento,
 			(case when sii.base_price_list_rate > 0 then 100 * (1 - sii.base_net_rate / sii.base_price_list_rate) else 0 end) as descuento_lista,
@@ -121,9 +136,17 @@ def lineas_venta(desde, hasta, cfg=None, extra_where="", params=None, select_ext
 			{extra_where}
 	"""
 	rows = frappe.db.sql(q, p, as_dict=True)
+	totales = not real and utilidad_por_totales(cfg)
 	for r in rows:
-		r.venta = flt(r.venta)
-		r.costo = flt(r.costo)
+		r.venta_neta = flt(r.venta_neta)
+		r.venta_total = flt(r.venta_total)
+		r.costo_real = flt(r.costo_real)
+		if totales:
+			r.venta = r.venta_total
+			r.costo = r.venta_total - r.venta_neta
+		else:
+			r.venta = r.venta_neta
+			r.costo = r.costo_real
 		r.utilidad = r.venta - r.costo
 	return rows
 

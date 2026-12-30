@@ -22,7 +22,17 @@ def _cfg():
 	cfg.dias_traslado = cint(c.get("dias_traslado_alerta")) or 3
 	cfg.horas_serializar = cint(c.get("horas_serializar_alerta")) or 24
 	cfg.sla_horas = cint(c.get("sla_despacho_horas")) or 24
+	cfg.bodegas_tercero = bodegas_tercero(c, cfg.company)
 	return cfg
+
+
+def bodegas_tercero(c, company):
+	"""Bodegas desde las que despacha un tercero (p. ej. Mercado Libre Full): sus ventas no pasan por la cola.
+	Se toman de Configuracion Tablero; si el campo está vacío, las bodegas cuyo nombre dice "Full"."""
+	txt = (c.get("bodegas_tercero") or "").strip()
+	if txt:
+		return {b.strip() for b in txt.replace(",", "\n").split("\n") if b.strip()}
+	return set(frappe.get_all("Warehouse", filters={"company": company, "name": ["like", "%Full%"]}, pluck="name"))
 
 
 def _sede(cfg, valor):
@@ -87,6 +97,14 @@ def get_logistica(vendedor=None, sede=None):
 		"top_movidos": top_movidos(cfg),
 		"mapa_bodegas": mapa_bodegas(cfg),
 	}
+	try:
+		from luzoft_tablero.api_areas import avisos_datos
+
+		out["avisos"] = avisos_datos(cfg)
+		if cfg.bodegas_tercero:
+			out["tercero"] = sorted(_sede(cfg, b) for b in cfg.bodegas_tercero)
+	except Exception:
+		out["avisos"] = []
 	try:
 		from luzoft_tablero.api_areas import bodega
 
@@ -201,6 +219,13 @@ def cola_despachos(cfg):
 			from `tabSales Order Item` soi join `tabItem` it on it.name = soi.item_code and it.is_stock_item = 1
 			where soi.parent in %s""", ([x.name for x in sos],), as_dict=True):
 			so_items[i.parent].append(i)
+	# lo que despacha un tercero desde su bodega (Mercado Libre Full) no lo prepara la bodega propia
+	ter = cfg.get("bodegas_tercero") or set()
+	if ter:
+		def de_tercero(x, items):
+			return all(i.warehouse in ter for i in items) if items else (x.set_warehouse in ter)
+		sis = [x for x in sis if not de_tercero(x, si_items.get(x.name))]
+		sos = [x for x in sos if not de_tercero(x, so_items.get(x.name))]
 	# notas de entrega en borrador de cada documento (una factura también "ve" las de sus órdenes)
 	si_sos = {k: {i.sales_order for i in v if i.sales_order} for k, v in si_items.items()}
 	borr = _dn_borradores(cfg, [x.name for x in sos] + [o for v in si_sos.values() for o in v], [x.name for x in sis])

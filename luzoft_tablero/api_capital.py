@@ -55,8 +55,13 @@ def get_capital():
 	cfg = D.config()
 	hoy = getdate(nowdate())
 	cxc, cxp = _lado("Customer", hoy, cfg), _lado("Supplier", hoy, cfg)
-	neto = cxc["total"] - cxp["total"]
-	ratio = round(cxc["total"] / cxp["total"], 2) if cxp["total"] else None
+	bancos = _bancos(cfg, hoy)
+	inventario = flt(frappe.db.sql("""select sum(b.stock_value) from `tabBin` b join `tabWarehouse` w on w.name = b.warehouse
+		where w.company = %s""", cfg.company)[0][0])
+	# capital de trabajo = lo que se convierte en caja pronto (bancos + cartera + inventario) − lo que se debe a proveedores
+	corriente = flt(bancos.get("saldo")) + cxc["total"] + inventario
+	neto = corriente - cxp["total"]
+	ratio = round(corriente / cxp["total"], 2) if cxp["total"] else None
 	estado = "sano" if ratio is None or ratio >= 1.5 else "ajustado" if ratio >= 1 else "riesgo"
 	m_ini = get_first_day(hoy)
 	pe = frappe.db.sql(
@@ -69,5 +74,6 @@ def get_capital():
 		"currency": cfg.currency, "neto": neto, "ratio": ratio, "estado": estado, "cxc": cxc, "cxp": cxp,
 		"flujo": {"mes": str(m_ini), "cobros": cobros, "pagos": pagos, "neto": cobros - pagos,
 				  "n_cobros": sum(r.n for r in pe if r.payment_type == "Receive"), "n_pagos": sum(r.n for r in pe if r.payment_type == "Pay")},
-		"bancos": _bancos(cfg, hoy),
+		"bancos": bancos,
+		"corriente": {"bancos": flt(bancos.get("saldo")), "cxc": cxc["total"], "inventario": inventario, "total": corriente},
 	}

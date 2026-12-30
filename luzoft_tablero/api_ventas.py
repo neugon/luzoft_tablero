@@ -128,6 +128,12 @@ def get_ventas(desde=None, hasta=None, vendedor=None, lista=None, cliente=None, 
 	out["mejores"] = _mejores(periodo, mias)
 	out["comision"] = _comision(mias, cxc, hoy, cfg, vend)
 	try:
+		from luzoft_tablero.api_areas import avisos_datos
+
+		out["avisos"] = avisos_datos(cfg, out["kpis"].get("meta"), out["kpis"].get("mtd"))
+	except Exception:
+		out["avisos"] = []
+	try:
 		from luzoft_tablero.api_areas import vendedor as areas_vendedor
 
 		qts_per = [x for x in cotizaciones(cfg, desde, hasta) if (vend == TODOS or x.vendedor == vend)]

@@ -79,6 +79,7 @@ def get_tablero(desde=None, hasta=None, sede=None, comparar=0, ciclo_dias=90):
 			"margen_minimo": cfg.margen_minimo,
 			"descuento_alto": cfg.descuento_alto,
 			"segmento_desde": "Canal de venta" if D.segmento_por_canal(cfg) else "Vendedor",
+			"utilidad_totales": D.utilidad_por_totales(cfg),
 			"usuario": frappe.utils.get_fullname(frappe.session.user),
 		},
 		"rango": {"desde": str(desde), "hasta": str(hasta), "ant_desde": str(ant_desde), "ant_hasta": str(ant_hasta)},
@@ -108,6 +109,12 @@ def get_tablero(desde=None, hasta=None, sede=None, comparar=0, ciclo_dias=90):
 	out["alertas"] = alertas(cfg)
 	from luzoft_tablero.api_areas import areas
 
+	try:
+		from luzoft_tablero.api_areas import avisos_datos
+
+		out["avisos"] = avisos_datos(cfg, out["kpis"]["proyeccion"]["meta"], out["kpis"]["proyeccion"]["hoy"])
+	except Exception:
+		out["avisos"] = []
 	out["areas"] = areas(desde, hasta, periodo, cxc, cxp, hoy, cfg, con_cxp=not sede)
 	out["cartera_top"] = sorted(
 		[
@@ -245,10 +252,11 @@ def ciclo(dias, hoy, cfg):
 		cxc = (D.saldo_cuentas("Receivable", add_days(ini, -1), cfg) + D.saldo_cuentas("Receivable", fin, cfg)) / 2
 		cxp = -(D.saldo_cuentas("Payable", add_days(ini, -1), cfg) + D.saldo_cuentas("Payable", fin, cfg)) / 2
 		lin = D.lineas_venta(ini, fin, cfg)
-		costo = _sum(lin, "costo")
-		credito = _sum([r for r in lin if not r.contado])
+		# el ciclo usa siempre el costo de inventario y la venta a crédito con IVA (como queda en la cartera)
+		costo = _sum(lin, "costo_real")
+		credito = _sum([r for r in lin if not r.contado], "venta_total")
 		compras = flt(frappe.db.sql(
-			"""select sum(base_net_total) from `tabPurchase Invoice` where docstatus=1 and company=%s
+			"""select sum(base_grand_total) from `tabPurchase Invoice` where docstatus=1 and company=%s
 			and posting_date between %s and %s""", (cfg.company, ini, fin))[0][0])
 		dio = inv / costo * n if costo else 0
 		dso = cxc / credito * n if credito else 0
@@ -278,6 +286,7 @@ def ciclo(dias, hoy, cfg):
 		n = date_diff(f, get_first_day(f)) + 1
 		act["mes_a_mes"].append({"mes": str(get_first_day(f)), "ccc": calc(f, n)["ccc"], "en_curso": i == 0})
 	act["dias"] = dias
+	act["sin_costo"] = act["costo"] <= 0 and act["inv_prom"] <= 0
 	return act
 
 
@@ -473,7 +482,7 @@ def _rotacion_grupos(cfg):
 	rows = D.lineas_venta(add_days(hoy, -89), hoy, cfg)
 	costo = defaultdict(float)
 	for r in rows:
-		costo[r.grupo] += r.costo
+		costo[r.grupo] += r.costo_real
 	return {g: (flt(val.get(g)) / (costo[g] / 90)) if costo.get(g) else None for g in set(val) | set(costo)}
 
 

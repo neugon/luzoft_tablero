@@ -72,6 +72,7 @@ def get_compras(sede=None):
 		"perdidas": ventas_perdidas(cfg, items),
 		"traslados": _traslado_antes(items, sede),
 		"matriz": _matriz(activos, cfg),
+		"avisos": _avisos(cfg),
 		"agotarse": sorted([i for i in activos if i["ritmo"] > 0 and i["stock"] > 0], key=lambda i: i["dias"])[:10],
 	}
 
@@ -79,11 +80,19 @@ def get_compras(sede=None):
 def _salidas(cfg, desde, bodegas):
 	"""Unidades vendidas por artículo y ventana (7/30/90 días y los 30 anteriores)."""
 	hoy = getdate(nowdate())
+	# la demanda sale de lo facturado (aunque la factura no mueva inventario) y de las remisiones aún sin facturar;
+	# las devoluciones restan
 	rows = frappe.db.sql(
-		"""select item_code, posting_date, -actual_qty as qty from `tabStock Ledger Entry`
-		where is_cancelled = 0 and actual_qty < 0 and posting_date >= %(d)s and warehouse in %(w)s
-			and voucher_type in ('Delivery Note', 'Sales Invoice', 'POS Invoice')""",
-		{"d": desde, "w": bodegas or ["-"]}, as_dict=True)
+		"""select sii.item_code, si.posting_date, sii.stock_qty as qty from `tabSales Invoice Item` sii
+		join `tabSales Invoice` si on si.name = sii.parent
+		where si.docstatus = 1 and si.company = %(c)s and si.posting_date >= %(d)s
+			and (sii.warehouse in %(w)s or ifnull(sii.warehouse, '') = '')
+		union all
+		select dni.item_code, dn.posting_date, dni.stock_qty as qty from `tabDelivery Note Item` dni
+		join `tabDelivery Note` dn on dn.name = dni.parent
+		where dn.docstatus = 1 and dn.is_return = 0 and dn.company = %(c)s and dn.posting_date >= %(d)s
+			and dn.status = 'To Bill' and dni.warehouse in %(w)s""",
+		{"c": cfg.company, "d": desde, "w": bodegas or ["-"]}, as_dict=True)
 	out = defaultdict(lambda: {"d7": 0.0, "d30": 0.0, "d90": 0.0, "p30": 0.0})
 	for r in rows:
 		dias = date_diff(hoy, r.posting_date)
@@ -323,3 +332,13 @@ def proyeccion(item, sede=None, dias=60):
 			agota = d
 	return {**fila, "serie": serie, "agota": agota, "fecha_agota": str(add_days(nowdate(), agota)) if agota is not None else None,
 			"llegadas": [{"dia": k, "qty": v} for k, v in sorted(llegadas.items())]}
+
+
+
+def _avisos(cfg):
+	try:
+		from luzoft_tablero.api_areas import avisos_datos
+
+		return avisos_datos(cfg)
+	except Exception:
+		return []

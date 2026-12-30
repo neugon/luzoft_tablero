@@ -121,7 +121,8 @@ window.E360Ventas = class E360Ventas extends E360Base {
 				<div class="tg-card tg-drill" ${this.da({ vista: "cxc", solo_vencido: 1 })}><div class="tg-label">Te deben</div><div class="tg-big tg-down">${this.cur(k.te_deben)}</div><div class="tg-muted">${k.te_deben_clientes} clientes vencidos</div></div>
 			</div>` +
 			banner_com + alerta +
-			`<section data-s="carrera"></section>
+			`${(d.avisos || []).map((x) => `<div class="e360-alert bad" style="margin-bottom:10px">⚠️ ${this.esc(x)}</div>`).join("")}
+			<section data-s="carrera"></section>
 			<section data-s="comision"></section>
 			<section data-s="areas"></section>
 			<div class="tg-grid-3"><section data-s="para_cerrar"></section><section data-s="te_deben"></section><section data-s="recomprar"></section></div>
@@ -130,7 +131,7 @@ window.E360Ventas = class E360Ventas extends E360Base {
 			<section data-s="categorias"></section>
 			<section data-s="mejores"></section>
 			<section data-s="recuperar"></section>
-			<div class="tg-foot">Venta = sin IVA y neta de notas crédito · toca cualquier cifra para ver de dónde sale</div>`
+			<div class="tg-foot">${e360_txt().pie}</div>`
 		);
 	}
 
@@ -233,7 +234,7 @@ window.E360Ventas = class E360Ventas extends E360Base {
 			rows: m.filas.map((f) => [f.nombre, f.lista, f.facturas, f.nc, f.vendido, f.devoluciones, f.neto, f.pct, f.ultima]) };
 		const pg = this.paginar("mejores", m.filas, 10);
 		const hoy = frappe.datetime.get_today();
-		return this.titulo("Mejores clientes en el período", "Valores sin IVA · devoluciones ya restadas", `<button class="tg-btn" data-export="mejores">Exportar</button>`) +
+		return this.titulo("Mejores clientes en el período", `Valores ${e360_txt().totales ? "con IVA" : "sin IVA"} · devoluciones ya restadas`, `<button class="tg-btn" data-export="mejores">Exportar</button>`) +
 			`<table class="tg-table"><thead><tr><th>#</th><th>Cliente</th><th>Lista</th><th>Facturas</th><th>Vendido</th><th>Devoluciones</th><th>Venta neta · peso</th><th>Última compra</th></tr></thead><tbody>
 			${pg.filas.map((f) => { const n = m.filas.indexOf(f) + 1; const dias = f.ultima ? frappe.datetime.get_diff(hoy, f.ultima) : null; const maxp = Math.max(...m.filas.map((x) => x.pct || 0), 1);
 				return `<tr class="tg-drill" ${this.da({ vista: "ventas", cliente: f.cliente })}><td><span class="v-rank r${n <= 3 ? n : 0}">${n}</span></td>
@@ -259,7 +260,7 @@ window.E360Ventas = class E360Ventas extends E360Base {
 			${f.tel ? `<a class="wa" href="https://wa.me/${tel(f.tel).length === 10 ? "57" + tel(f.tel) : tel(f.tel)}" target="_blank" title="WhatsApp" onclick="event.stopPropagation()">${this.icon("message-circle")}</a><a href="tel:${this.esc(f.tel)}" title="Llamar" onclick="event.stopPropagation()">${this.icon("phone")}</a>` : ""}
 			${f.email ? `<a href="mailto:${this.esc(f.email)}" title="Correo" onclick="event.stopPropagation()">${this.icon("mail")}</a>` : ""}
 			${!f.tel && !f.email ? '<span class="tg-muted">sin datos</span>' : ""}</div>`;
-		return this.titulo("Clientes por recuperar", `Asignados a ti y sin compras en el período (${r.inactividad} días o más) · valores sin IVA`) +
+		return this.titulo("Clientes por recuperar", `Asignados a ti y sin compras en el período (${r.inactividad} días o más) · valores ${e360_txt().totales ? "con IVA" : "sin IVA"}`) +
 			`<div class="v-rec-tiles">
 				<div class="r"><div class="tg-label">🌙 Venta mensual dormida</div><b class="tg-down">${this.cur(s.dormida)}</b><div class="tg-muted">lo que te compraban al mes los que eran habituales</div></div>
 				<div class="b"><div class="tg-label">👥 Clientes sin comprar</div><b class="tg-blue">${s.clientes}</b><div class="tg-muted">ya te compraron antes</div></div>

@@ -79,6 +79,7 @@ class TableroGerencial extends E360Base {
 					<button class="tg-btn tg-refresh" title="Actualizar">↻</button>
 				</div>
 			</div>
+			${(d.avisos || []).map((x) => `<div class="e360-alert bad" style="margin-bottom:10px">⚠️ ${this.esc(x)}</div>`).join("")}
 			<section data-s="kpis"></section>
 			<section data-s="mensual"></section>
 			<section data-s="segmentos"></section>
@@ -95,7 +96,7 @@ class TableroGerencial extends E360Base {
 			<section data-s="rentabilidad"></section>
 			<div class="tg-grid-2"><section data-s="edades"></section><section data-s="flujo"></section></div>
 			<div class="tg-grid-2"><section data-s="alertas"></section><section data-s="cartera_top"></section></div>
-			<div class="tg-foot">Venta = sin IVA y neta de notas crédito · Utilidad = venta − costo de lo vendido · toca cualquier cifra para ver de dónde sale</div>
+			<div class="tg-foot">${e360_txt().pie}</div>
 		`);
 		e360_aut.contar();
 	}
@@ -163,7 +164,7 @@ class TableroGerencial extends E360Base {
 		const metaPct = conMeta.length ? (100 * conMeta.reduce((a, x) => a + x.venta, 0)) / conMeta.reduce((a, x) => a + x.meta, 0) : null;
 		const mejor = m.reduce((a, x) => (x.venta > a.venta ? x : a), m[0]);
 		const max = Math.max(...m.map((x) => Math.max(x.venta, x.meta)), 1);
-		return this.titulo("Ventas y utilidad", `12 meses · toca un mes = día por día`, `<div class="tg-legend"><i class="c"></i>Costo <i class="u"></i>Utilidad <i class="m"></i>Meta</div>`) +
+		return this.titulo("Ventas y utilidad", `12 meses · toca un mes = día por día`, `<div class="tg-legend"><i class="c"></i>${e360_txt().costo} <i class="u"></i>Utilidad <i class="m"></i>Meta</div>`) +
 			`<div class="tg-stats">
 				<div>Ventas <b class="tg-blue">${this.cur(tot)}</b></div>
 				<div>Utilidad <b class="tg-green">${this.cur(ut)}</b> <span class="tg-muted">${this.pct(tot ? (100 * ut) / tot : 0)} s/venta</span></div>
@@ -193,7 +194,7 @@ class TableroGerencial extends E360Base {
 					<div class="tg-mid tg-drill" ${this.dr({ vista: "ventas", segmento: s.segmento }).replace('class="tg-drill" ', "")}>${this.cur(s.venta, true)}</div>
 					<div class="tg-bar1"><span style="width:${Math.max(flt(s.pct_total), 0)}%"></span></div>
 					<div class="tg-muted">${s.facturas} facturas · ticket ${this.cur(s.ticket)} · ${s.clientes} clientes</div>
-					<div class="tg-muted">Utilidad <b class="${s.utilidad < 0 ? "tg-down" : ""}">${this.cur(s.utilidad)}</b> · ${this.pct(s.margen_costo)} s/costo</div>
+					<div class="tg-muted">Utilidad <b class="${s.utilidad < 0 ? "tg-down" : ""}">${this.cur(s.utilidad)}</b> · ${this.pct(s.margen)} margen</div>
 					<hr>
 					<div class="tg-label">Proyección del mes</div>
 					<div class="tg-mid">${this.cur(s.proyeccion, true)}</div>
@@ -229,6 +230,7 @@ class TableroGerencial extends E360Base {
 			<div class="tg-muted">1 día = ${this.cur(diaV)} de caja</div>
 			<div>${v === null ? "" : `<span class="${(k === "dpo" ? v >= 0 : v <= 0) ? "tg-up" : "tg-down"}">${v >= 0 ? "▲" : "▼"} ${this.num(Math.abs(v), 1)} d</span> <span class="tg-muted">vs período anterior</span>`}</div></div>`;
 		return this.titulo(`${this.icon("refresh-cw")} Ciclo de conversión de efectivo`, "cuántos días financias la operación con tu caja", `<div class="tg-tabs sm">${tabs}</div>`) +
+			(c.sin_costo ? `<div class="e360-alert sm" style="margin:0 0 10px">ⓘ ERPNext todavía no tiene costo de inventario: los días de inventario salen en 0 y el ciclo solo refleja cartera y proveedores.</div>` : "") +
 			`<div class="tg-ccc">
 				<div class="tg-ccc-l">
 					<div class="tg-huge ${favorable ? "tg-green" : "tg-amber"}">${this.num(c.ccc, 1)}<small> días</small></div>
@@ -417,9 +419,9 @@ class TableroGerencial extends E360Base {
 			rows: c.filas.map((x) => [x.grupo, x.venta, x.utilidad, x.margen, x.rotacion, x.var, x.acum]) };
 		return this.titulo("Rentabilidad por categoría", "Ranking por facturación · utilidad sobre la venta · neto de notas crédito · toca una fila para ver sus facturas", `<button class="tg-btn" data-export="categorias">Exportar</button>`) +
 			`<div class="tg-mini-tiles four">
-				<div><div class="tg-label">Facturado (neto sin IVA)</div><b>${this.cur(c.total, true)}</b><div class="tg-muted">${c.filas.length} categorías · ${c.n80} hacen el 80%</div></div>
+				<div><div class="tg-label">Facturado (${e360_txt().base})</div><b>${this.cur(c.total, true)}</b><div class="tg-muted">${c.filas.length} categorías · ${c.n80} hacen el 80%</div></div>
 				<div><div class="tg-label">Utilidad bruta</div><b class="tg-green">${this.cur(c.utilidad, true)}</b><div class="tg-muted">${c.n80_utilidad} categoría(s) aportan el 80%</div></div>
-				<div><div class="tg-label">Margen sobre la venta</div><b>${this.pct(c.margen)}</b><div class="tg-muted">equivale a ${this.pct(c.margen_costo)} sobre el costo</div></div>
+				<div><div class="tg-label">Margen sobre la venta</div><b>${this.pct(c.margen)}</b><div class="tg-muted">${e360_txt().totales ? "total neto ÷ total facturado" : `equivale a ${this.pct(c.margen_costo)} sobre el costo`}</div></div>
 				<div><div class="tg-label">Categoría líder</div><b>${lider ? this.esc(lider.grupo) : "—"}</b><div class="tg-muted">${lider ? this.cur(lider.venta, true) + " · " + this.pct(c.total ? (100 * lider.venta) / c.total : 0, 0) + " de la venta" : ""}</div></div>
 			</div>
 			<div class="tg-cat-layout">
@@ -438,11 +440,11 @@ class TableroGerencial extends E360Base {
 
 	// ------------------------------------------------------------ 13. sedes / listas
 	tabla_resumen(filas, campo, drillKey) {
-		return `<table class="tg-table"><thead><tr><th></th><th>Venta</th><th>Costo</th><th>Utilidad</th><th>Margen</th></tr></thead><tbody>
+		return `<table class="tg-table"><thead><tr><th></th><th>Venta</th><th>${e360_txt().costo}</th><th>Utilidad</th><th>Margen</th></tr></thead><tbody>
 			${filas.map((f) => `<tr class="tg-drill" ${this.dr({ vista: "ventas", [drillKey]: f[campo] }).replace('class="tg-drill" ', "")}><td><b>${this.esc(f[campo])}</b></td><td>${this.cur(f.venta, true)}</td><td>${this.cur(f.costo, true)}</td><td>${this.cur(f.utilidad, true)}</td><td class="${f.utilidad >= 0 ? "tg-up" : "tg-down"}">${f.utilidad >= 0 ? "▲" : "▼"} ${this.pct(f.margen)}</td></tr>`).join("")}
 		</tbody></table>`;
 	}
-	s_sedes(d) { return this.titulo(`${this.icon("building")} Venta y costo por sede`, "Neto de notas crédito · sin IVA") + this.tabla_resumen(d.sedes_tabla, "sede", "sede"); }
+	s_sedes(d) { return this.titulo(`${this.icon("building")} Venta y ${e360_txt().costo_min} por sede`, e360_txt().base) + this.tabla_resumen(d.sedes_tabla, "sede", "sede"); }
 	s_listas(d) {
 		return this.titulo(`${this.icon("tag")} Venta por lista de precios`, "Según la lista asignada al cliente de cada factura") +
 			`<div class="tg-stackbar lg">${d.listas.map((l, i) => `<span style="width:${Math.max(flt(l.pct), 0)}%;background:${TG_PALETA[i]}" title="${this.esc(l.lista)}">${flt(l.pct) > 9 ? this.pct(l.pct, 0) : ""}</span>`).join("")}</div>` +
@@ -482,10 +484,10 @@ class TableroGerencial extends E360Base {
 				<div class="tg-sub-card"><div class="tg-title sm"><b>Matriz rotación × margen</b><span class="tg-muted">cortes en la mediana: ${this.num(m.corte_qty)} und · ${this.pct(m.corte_margen)}</span></div>
 					<div class="tg-quads">${cuad("estrella", "⭐", "Estrella", "Alta rotación · alto margen")}${cuad("volumen", "🐄", "Volumen", "Alta rotación · bajo margen")}${cuad("nicho", "❓", "Nicho", "Baja rotación · alto margen")}${cuad("problema", "⚠️", "Problema", "Baja rotación · bajo margen")}</div></div>
 			</div>
-			<div class="tg-sub-card"><div class="tg-title sm"><b>Fugas de margen</b><span class="tg-muted">ventas con pérdida · productos sin costo · descuentos altos (≥ ${this.pct(d.config.descuento_alto, 0)})</span></div>
+			<div class="tg-sub-card"><div class="tg-title sm"><b>Fugas de margen</b><span class="tg-muted">${e360_txt().totales ? `descuentos altos (≥ ${this.pct(d.config.descuento_alto, 0)}) · las ventas con pérdida y los productos sin costo aparecen cuando la utilidad se calcula con el costo de inventario` : `ventas con pérdida · productos sin costo · descuentos altos (≥ ${this.pct(d.config.descuento_alto, 0)})`}</span></div>
 				<div class="tg-grid-3 tg-nogap">
-					<div><div class="tg-label">🔴 Ventas con pérdida (${f.perdida.length})</div>${f.perdida.slice(0, 6).map((x) => `<div class="tg-chip-row tg-drill" ${this.dr({ vista: "ventas", factura: x.factura, nivel: "Línea" }).replace('class="tg-drill" ', "")}>${this.esc(x.factura)} · <b class="tg-down">${this.pct(x.margen)}</b> <span class="tg-muted">${this.esc(x.cliente)}</span></div>`).join("") || '<div class="tg-muted">Ninguna</div>'}</div>
-					<div><div class="tg-label">⚪ Productos sin costo (${f.sin_costo.length})</div>${f.sin_costo.slice(0, 6).map((x) => `<div class="tg-chip-row tg-drill" ${this.dr({ vista: "ventas", item: x.item, sin_costo: 1 }).replace('class="tg-drill" ', "")}>${this.esc(x.nombre)} <span class="tg-muted">${this.num(x.qty)} und · ${this.cur(x.venta, true)}</span></div>`).join("") || '<div class="tg-muted">Ninguno</div>'}</div>
+					${e360_txt().totales ? "" : `<div><div class="tg-label">🔴 Ventas con pérdida (${f.perdida.length})</div>${f.perdida.slice(0, 6).map((x) => `<div class="tg-chip-row tg-drill" ${this.dr({ vista: "ventas", factura: x.factura, nivel: "Línea" }).replace('class="tg-drill" ', "")}>${this.esc(x.factura)} · <b class="tg-down">${this.pct(x.margen)}</b> <span class="tg-muted">${this.esc(x.cliente)}</span></div>`).join("") || '<div class="tg-muted">Ninguna</div>'}</div>`}
+					${e360_txt().totales ? "" : `<div><div class="tg-label">⚪ Productos sin costo (${f.sin_costo.length})</div>${f.sin_costo.slice(0, 6).map((x) => `<div class="tg-chip-row tg-drill" ${this.dr({ vista: "ventas", item: x.item, sin_costo: 1 }).replace('class="tg-drill" ', "")}>${this.esc(x.nombre)} <span class="tg-muted">${this.num(x.qty)} und · ${this.cur(x.venta, true)}</span></div>`).join("") || '<div class="tg-muted">Ninguno</div>'}</div>`}
 					<div><div class="tg-label">🏷️ Descuentos altos (${f.descuentos.length})</div>${f.descuentos.slice(0, 6).map((x) => `<div class="tg-chip-row tg-drill" ${this.dr({ vista: "ventas", factura: x.factura, nivel: "Línea" }).replace('class="tg-drill" ', "")}>${this.esc(x.factura)} · <b>${this.pct(x.descuento, 0)}</b> <span class="tg-muted">${this.esc(x.nombre)}</span></div>`).join("") || '<div class="tg-muted">Ninguno</div>'}</div>
 				</div></div>`;
 	}

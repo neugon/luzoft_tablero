@@ -158,7 +158,8 @@ def _detectar_ventas(cfg, r, desde):
 	canal = frappe.db.has_column("Sales Invoice", "custom_canal_de_venta")
 	extra = ", si.owner as usuario, si.posting_time as hora, sii.base_price_list_rate * sii.qty as lista_monto, sii.warehouse as bodega"
 	extra += ", si.custom_canal_de_venta as canal" if canal else ", '' as canal"
-	rows = [x for x in D.lineas_venta(desde, nowdate(), cfg, select_extra=extra) if not x.es_nc and x.es_inventario]
+	# las excepciones de venta comparan contra el costo de inventario, sin importar cómo se muestre la utilidad
+	rows = [x for x in D.lineas_venta(desde, nowdate(), cfg, select_extra=extra, real=True) if not x.es_nc and x.es_inventario]
 	autorizadas = set(frappe.get_all("Autorizacion E360", filters={"estado": "Aprobada", "reference_doctype": "Sales Invoice"},
 									 pluck="reference_name")) if frappe.db.table_exists("Autorizacion E360") else set()
 	por_fact = defaultdict(list)

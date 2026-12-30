@@ -32,6 +32,14 @@ VISTA_TABLEROS = {
 }
 
 
+
+
+def TXT():
+	"""Nombres de columnas según cómo se calculan venta y utilidad (Configuracion Tablero → General)."""
+	if D.utilidad_por_totales():
+		return {"venta": "Venta (con IVA)", "costo": "Impuestos", "venta_total": "Venta (con IVA, neta de NC)"}
+	return {"venta": "Venta (sin IVA)", "costo": "Costo", "venta_total": "Venta (sin IVA, neta de NC)"}
+
 def autorizar(f):
 	"""Gerencia ve todo. Ventas solo ve lo suyo (salvo gerentes de ventas). El resto, solo sus vistas."""
 	from luzoft_tablero import permisos as P
@@ -120,7 +128,7 @@ def ventas(f):
 			{"label": "Grupo", "fieldname": "grupo", "fieldtype": "Data", "width": 120},
 			{"label": "Marca", "fieldname": "marca", "fieldtype": "Data", "width": 110},
 			{"label": "Cant.", "fieldname": "qty", "fieldtype": "Float", "width": 70},
-			_cur("Venta", "venta"), _cur("Costo", "costo"), _cur("Utilidad", "utilidad"),
+			_cur(TXT()["venta"], "venta"), _cur(TXT()["costo"], "costo"), _cur("Utilidad", "utilidad"),
 			{"label": "Margen %", "fieldname": "margen", "fieldtype": "Percent", "width": 90},
 			{"label": "Desc. %", "fieldname": "descuento", "fieldtype": "Percent", "width": 80},
 			{"label": "Vendedor", "fieldname": "vendedor", "fieldtype": "Data", "width": 140},
@@ -160,7 +168,7 @@ def ventas(f):
 				{"label": "Condición", "fieldname": "condicion", "fieldtype": "Data", "width": 90},
 			]
 		cols = first + [
-			_cur("Venta (sin IVA)", "venta"), _cur("Costo", "costo"), _cur("Utilidad", "utilidad"),
+			_cur(TXT()["venta"], "venta"), _cur(TXT()["costo"], "costo"), _cur("Utilidad", "utilidad"),
 			{"label": "Margen %", "fieldname": "margen", "fieldtype": "Percent", "width": 90},
 			{"label": "Vendedor", "fieldname": "vendedor", "fieldtype": "Data", "width": 150},
 			{"label": "Segmento", "fieldname": "segmento", "fieldtype": "Data", "width": 140},
@@ -171,8 +179,8 @@ def ventas(f):
 	data.sort(key=lambda d: (d.get("margen") or 0) if umbral is not None else -abs(d["venta"]))
 	tv, tc = sum(d["venta"] for d in data), sum(d["costo"] for d in data)
 	summ = _summary([
-		("Venta (sin IVA, neta de NC)", tv, "Currency", "Blue"),
-		("Costo", tc, "Currency", "Grey"),
+		(TXT()["venta_total"], tv, "Currency", "Blue"),
+		(TXT()["costo"], tc, "Currency", "Grey"),
 		("Utilidad", tv - tc, "Currency", "Green" if tv - tc >= 0 else "Red"),
 		("Margen", round(100 * (tv - tc) / tv, 1) if tv else 0, "Percent", "Blue"),
 	])

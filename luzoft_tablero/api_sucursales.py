@@ -122,7 +122,7 @@ def _metricas(s, desde, hasta, ant_desde, ant_hasta, hoy):
 			"recaudo": recaudo, "cartera": cartera, "vencida": vencida, "cxp": cxp, "inventario": inventario,
 			"crecimiento": round(100 * (venta - venta_ant) / abs(venta_ant), 1) if venta_ant else None, "venta_ant": venta_ant,
 			"dso": round(cartera / venta * dias) if venta > 0 else None,
-			"rotacion": round(costo / inventario, 2) if inventario else None,
+			"rotacion": round(sum(r.costo_real for r in per) / inventario, 2) if inventario else None,
 			"efectividad": round(100 * recaudo / con_iva, 1) if con_iva else None,
 			"edades": {k: edades.get(k, 0) for k in ("por_vencer", "1-30", "31-60", "61-90", "90+")},
 			"mensual": mensual,

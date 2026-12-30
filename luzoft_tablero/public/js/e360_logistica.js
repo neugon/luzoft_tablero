@@ -70,6 +70,8 @@ window.E360Logistica = class E360Logistica extends E360Base {
 			`<div class="tg-head"><div><div class="tg-hello">${this.icon(bodega ? "package" : "truck")} ${bodega ? "Bodega" : "Logística"}</div><div class="tg-sub">Facturas, despachos y rótulos · en tiempo real (se actualiza cada 2 minutos)</div></div>
 				<div class="tg-controls">${this.ruta.startsWith("tablero-gerencial") ? "" : '<a class="tg-btn" href="/app/executive-360">Executive 360</a>'}<button class="tg-btn tg-refresh" title="Actualizar">↻</button></div></div>
 			${t.sin_pago ? `<div class="e360-alert bad log-click" data-cola="pago" style="margin-bottom:12px">⛔ <b>NO DESPACHAR SIN PAGO</b> · ${t.sin_pago} documento(s) de contado siguen esperando el pago — no se preparan ni despachan hasta que Caja lo confirme. Toca para verlos.</div>` : ""}
+			${(d.avisos || []).map((x) => `<div class="e360-alert bad" style="margin-bottom:10px">⚠️ ${this.esc(x)}</div>`).join("")}
+			${d.tercero ? `<div class="e360-alert sm" style="margin:0 0 10px">ⓘ Las ventas de ${d.tercero.map((b) => this.esc(b)).join(", ")} no entran a la cola: las despacha un tercero (configurable en Configuracion Tablero → Logística).</div>` : ""}
 			<section data-s="rotulos"></section>
 			<div class="log-tiles">
 				${tile("wallet", "Sin pago", t.sin_pago, "esperando caja", 'data-cola="pago"', false)}

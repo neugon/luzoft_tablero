@@ -63,6 +63,7 @@ class E360Compras extends E360Base {
 				<div class="tg-controls"><select class="tg-sede cc-sede"><option value="">Todas las bodegas</option>${sedes}</select>
 					<button class="tg-btn" data-export="sugerencias">Excel</button><a class="tg-btn" href="/app/configuracion-tablero">Configurar</a>
 					<a class="tg-btn" href="/app/executive-360">Executive 360</a><button class="tg-btn tg-refresh">↻ Actualizar</button></div></div>
+			${(this.data.avisos || []).map((x) => `<div class="e360-alert bad" style="margin-bottom:10px">⚠️ ${this.esc(x)}</div>`).join("")}
 			<div class="cc-kpis">
 				<div class="log-click" data-estado="pedir"><span class="cc-i r">${this.icon("shopping-cart")}</span><div><b class="tg-down">${k.pedir}</b> Pedir hoy<div class="tg-muted">Inversión: ${this.cur(k.inversion, true)}</div></div></div>
 				<div class="log-click" data-estado="sin_stock"><span class="cc-i r">${this.icon("package")}</span><div><b class="tg-down">${k.agotados}</b> Agotado con demanda<div class="tg-muted">${k.agotados_por_pedir} por pedir · el resto ya viene en camino</div></div></div>
